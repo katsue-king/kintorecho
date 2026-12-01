@@ -90,6 +90,7 @@ h1 b{color:var(--red);font-weight:400}
 </select>
 <span id="refInfo"></span>
 <button class="btn" id="builtin" type="button" style="display:none">宇佐美里香さんのお手本を読み込む</button>
+<button class="btn sec" id="share" type="button" style="display:none">このお手本を家族に配る（ファイルに保存）</button>
 </div>
 <div class="status" id="st">読み取りの準備をしています…</div>
 
@@ -113,12 +114,27 @@ const E=(s)=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 
 // お手本は形の名前ごとにこのスマホに保存する
 const KEYS=['lk','rk','le','re','ls','rs','lh','rh'];
-function loadRef(){
- try{const s=localStorage.getItem('otehon:'+$('kataSel').value);if(!s){refSeq=null;}else{const o=JSON.parse(s);refSeq=o.d.map(r=>{const f={t:r[0]};KEYS.forEach((k,i)=>f[k]=r[i+1]);return f;});}}catch(e){refSeq=null;}
- $('refInfo').innerHTML=refSeq?`<b>保存済みのお手本あり</b>（${refSeq.length}こま）`:'まだお手本がありません';
+const SLUG={'チャタンヤラクーサンクー':'chatanyara','ニーパイポー':'nipaipo','バッサイダイ':'bassaidai','平安五段':'heian5','セイエンチン':'seienchin'};
+const toSeq=o=>o.d.map(r=>{const f={t:r[0]};KEYS.forEach((k,i)=>f[k]=r[i+1]);return f;});
+let shared=false;
+async function loadRef(){
+ const nm=$('kataSel').value;shared=false;
+ try{const s=localStorage.getItem('otehon:'+nm);refSeq=s?toSeq(JSON.parse(s)):null;}catch(e){refSeq=null;}
+ if(!refSeq&&SLUG[nm]){try{const r=await fetch('otehon/'+SLUG[nm]+'.json',{cache:'no-cache'});if(r.ok){refSeq=toSeq(await r.json());shared=true;}}catch(e){}}
+ if($('kataSel').value!==nm)return;
+ showRefInfo();
+}
+function showRefInfo(){
+ $('refInfo').innerHTML=refSeq?(shared?`<b>みんなのお手本あり</b>（${refSeq.length}こま）`:`<b>保存済みのお手本あり</b>（${refSeq.length}こま）`):'まだお手本がありません';
+ $('share').style.display=refSeq&&!shared?'':'none';
  $('builtin').style.display=$('kataSel').value==='チャタンヤラクーサンクー'?'':'none';
  $('builtin').textContent=refSeq?'宇佐美里香さんのお手本を読み込み直す':'宇佐美里香さんのお手本を読み込む（約3分）';
 }
+$('share').addEventListener('click',()=>{
+ try{const nm=$('kataSel').value;const d=localStorage.getItem('otehon:'+nm);if(!d)return;
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:'application/json'}));a.download='お手本-'+nm+'.json';document.body.appendChild(a);a.click();a.remove();
+  st.textContent='「お手本-'+nm+'.json」を保存しました。このファイルをクロードのチャットに送ると、家族みんなのスマホに入ります。';}catch(e){st.textContent='保存できませんでした。';}
+});
 // アプリに入っているお手本動画（宇佐美里香さん チャタンヤラクーサンクー）
 $('builtin').addEventListener('click',async()=>{
  st.textContent='お手本の動画を開いています…';
