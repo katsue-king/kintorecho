@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>空手の姿勢チェック</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 道場の先生が横でひと言くれる、きびきびした声
+   IDEA: 道場の白い壁に貼る「稽古の記録札」
+   PICTURE: 撮った動画そのものに関節の線が重なる大きな画面
+   COLOUR and TYPE: 道着の白・墨の黒・赤帯の赤。題字はデラゴシック、本文は禅角ゴシック
+   LAYOUT: 上に種目の札、まん中に動画、下に点検結果の札 */
+:root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#141312);--card:light-dark(#fff,#1e1d1b);--ink:light-dark(#1a1917,#f1eee8);--sub:light-dark(#6b665e,#a9a397);--line:light-dark(#e2ddd3,#34312c);--red:#c8102e;--ok:light-dark(#1d6b3a,#5fc489);--warn:light-dark(#a35a00,#f0a53c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",sans-serif;overflow-x:clip}
+.wrap{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 60px}
+h1{font:400 clamp(28px,7vw,42px)/1.1 "Dela Gothic One",sans-serif;margin:6px 0 4px;text-wrap:balance}
+h1 b{color:var(--red);font-weight:400}
+.lead{color:var(--sub);margin:0 0 16px;font-size:15px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.tabs button{min-height:52px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:700 16px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
+.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs button:focus-visible,.btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.hint{background:var(--card);border-left:5px solid var(--red);padding:10px 14px;border-radius:0 10px 10px 0;margin-bottom:12px;font-size:15px}
+.stage{position:relative;background:#111;border-radius:14px;overflow:hidden;aspect-ratio:3/4;display:grid;place-items:center}
+.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.empty{color:#bbb;text-align:center;padding:20px;font-size:15px;z-index:1}
+.empty strong{display:block;font:400 24px "Dela Gothic One",sans-serif;color:#fff;margin-bottom:6px}
+.live{position:absolute;left:8px;top:8px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 16px)}
+.live span{background:rgba(0,0,0,.65);color:#fff;padding:3px 9px;border-radius:20px;font-size:14px;white-space:nowrap}
+.live span b{color:#ffcf4a}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+.btn{flex:1 1 150px;min-height:52px;border:0;border-radius:10px;font:700 16px "Zen Kaku Gothic New",sans-serif;cursor:pointer;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 10px}
+.btn.sec{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.btn input{display:none}
+.status{font-size:14px;color:var(--sub);min-height:22px}
+.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:4px 0 0}.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
+.res{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.res h2{font:400 22px "Dela Gothic One",sans-serif;margin:0 0 10px}
+.big{font:400 clamp(44px,12vw,64px)/1 "Dela Gothic One",sans-serif;color:var(--red)}
+.big small{font-size:18px;color:var(--sub);margin-left:4px}
+.items{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
+.items li{padding:10px 12px;border-radius:10px;background:var(--bg);font-size:15px}
+.items li.ok{border-left:5px solid var(--ok)}.items li.ng{border-left:5px solid var(--warn)}
+.items li b{display:block;font-size:16px}
+.meter{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
+.meter div{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.meter div i{display:block;height:100%;background:var(--ink)}
+.meter span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.refbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;font-size:15px}
+.refbox select{font:16px "Zen Kaku Gothic New",sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+#refInfo{font-size:14px;color:var(--sub)}#refInfo b{color:var(--ok)}
+.note{font-size:13px;color:var(--sub);margin-top:16px}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>空手の<b>姿勢</b>チェック</h1>
+<p class="lead">スマホで撮った動画を入れると、関節を点と線で読み取って、形・組手・筋トレの姿勢を点検します。</p>
+
+<div class="tabs" role="group" aria-label="種目">
+<button id="t-kata" aria-pressed="true">形</button>
+<button id="t-kumite" aria-pressed="false">組手</button>
+<button id="t-squat" aria-pressed="false">スクワット</button>
+<button id="t-push" aria-pressed="false">腕立て</button>
+</div>
+<div class="hint" id="hint"></div>
+
+<div class="stage">
+<div class="empty" id="empty"><strong>動画を入れてください</strong>頭から足先まで全身が入るように撮ると、よく読み取れます</div>
+<video id="v" playsinline muted></video>
+<canvas id="c"></canvas>
+<div class="live" id="live"></div>
+</div>
+<div class="bar"><i id="prog"></i></div>
+
+<div class="row">
+<label class="btn" id="pickLbl">動画を撮る・選ぶ<input type="file" id="pick" accept="video/*"></label>
+<label class="btn sec" id="refLbl">お手本の動画を入れる<input type="file" id="ref" accept="video/*"></label>
+</div>
+<div class="refbox" id="refBox">
+<label for="kataSel">比べる形</label>
+<select id="kataSel">
+<option>チャタンヤラクーサンクー</option><option>ニーパイポー</option><option>バッサイダイ</option><option>平安五段</option><option>セイエンチン</option>
+</select>
+<span id="refInfo"></span>
+<button class="btn" id="builtin" type="button" style="display:none">宇佐美里香さんのお手本を読み込む</button>
+</div>
+<div class="status" id="st">読み取りの準備をしています…</div>
+
+<div id="out"></div>
+<p class="note">動画はこのスマホの中だけで読み取り、どこにも送りません。点数は目安です。最後は先生の目で確かめてください。</p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const v=$('v'),c=$('c'),g=c.getContext('2d'),st=$('st'),live=$('live'),out=$('out');
+const MODES={
+ kata:{hint:'<b>形</b>：正面から全身を撮ります。先にお手本（先生や上手な人）の動画を入れると、動きのずれを点数にします。'},
+ kumite:{hint:'<b>組手</b>：正面から全身を撮ります。ガード（手の高さ）と足幅、重心の高さを点検します。'},
+ squat:{hint:'<b>スクワット</b>：真横から全身を撮ります。回数・深さ・上体の倒れを点検します。'},
+ push:{hint:'<b>腕立て</b>：真横から全身を撮ります。回数・ひじの曲げ・体のまっすぐさを点検します。'}
+};
+let mode='kata',pose=null,ready=false,running=false,target='main',frames=[],refSeq=null;
+const E=(s)=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+// お手本は形の名前ごとにこのスマホに保存する
+const KEYS=['lk','rk','le','re','ls','rs','lh','rh'];
+function loadRef(){
+ try{const s=localStorage.getItem('otehon:'+$('kataSel').value);if(!s){refSeq=null;}else{const o=JSON.parse(s);refSeq=o.d.map(r=>{const f={t:r[0]};KEYS.forEach((k,i)=>f[k]=r[i+1]);return f;});}}catch(e){refSeq=null;}
+ $('refInfo').innerHTML=refSeq?`<b>保存済みのお手本あり</b>（${refSeq.length}こま）`:'まだお手本がありません';
+ $('builtin').style.display=$('kataSel').value==='チャタンヤラクーサンクー'?'':'none';
+ $('builtin').textContent=refSeq?'宇佐美里香さんのお手本を読み込み直す':'宇佐美里香さんのお手本を読み込む（約3分）';
+}
+// アプリに入っているお手本動画（宇佐美里香さん チャタンヤラクーサンクー）
+$('builtin').addEventListener('click',async()=>{
+ st.textContent='お手本の動画を開いています…';
+ try{const r=await fetch('otehon-chatanyara.mp4');if(!r.ok)throw 0;const b=await r.blob();analyze(new File([b],'otehon.mp4',{type:'video/mp4'}),'ref');}
+ catch(e){st.textContent='お手本の動画を開けませんでした。ページを開き直してください。';}
+});
+function saveRef(){
+ try{localStorage.setItem('otehon:'+$('kataSel').value,JSON.stringify({d:refSeq.map(f=>[Math.round(f.t*10)/10,...KEYS.map(k=>Math.round(f[k]))])}));return true;}catch(e){return false;}
+}
+$('kataSel').addEventListener('change',()=>{try{localStorage.setItem('otehon:last',$('kataSel').value)}catch(e){}loadRef();if(frames.length&&!running&&mode==='kata')report();});
+try{const l=localStorage.getItem('otehon:last');if(l)$('kataSel').value=l;}catch(e){}
+loadRef();
+function setMode(m){mode=m;for(const k of Object.keys(MODES))$('t-'+k).setAttribute('aria-pressed',k===m);$('hint').innerHTML=MODES[m].hint;$('refLbl').style.display=m==='kata'?'':'none';$('refBox').style.display=m==='kata'?'':'none';out.innerHTML='';if(frames.length&&!running)report();}
+for(const k of Object.keys(MODES))$('t-'+k).addEventListener('click',()=>setMode(k));
+setMode('kata');
+
+// 角度（ひざ・ひじ等）を求める。横と縦の比をそろえて計算
+let AR=1;
+function ang(a,b,c2){const x1=(a.x-b.x)*AR,y1=a.y-b.y,x2=(c2.x-b.x)*AR,y2=c2.y-b.y;const d=Math.hypot(x1,y1)*Math.hypot(x2,y2);if(!d)return 180;return Math.acos(Math.max(-1,Math.min(1,(x1*x2+y1*y2)/d)))*180/Math.PI;}
+function feats(L){
+ const k=i=>L[i];
+ return{
+  lk:ang(k(23),k(25),k(27)),rk:ang(k(24),k(26),k(28)),
+  le:ang(k(11),k(13),k(15)),re:ang(k(12),k(14),k(16)),
+  ls:ang(k(13),k(11),k(23)),rs:ang(k(14),k(12),k(24)),
+  lh:ang(k(11),k(23),k(25)),rh:ang(k(12),k(24),k(26)),
+  body:Math.min(ang(k(11),k(23),k(27)),ang(k(12),k(24),k(28))),
+  lean:Math.abs(Math.atan2(((k(11).x+k(12).x)/2-(k(23).x+k(24).x)/2)*AR,(k(23).y+k(24).y)/2-(k(11).y+k(12).y)/2)*180/Math.PI),
+  guard:(k(15).y<k(11).y+0.06&&k(16).y<k(12).y+0.06)?1:0,
+  stance:Math.abs(k(27).x-k(28).x)/Math.max(0.01,Math.abs(k(11).x-k(12).x)),
+  hipY:(k(23).y+k(24).y)/2,
+  vis:Math.min(k(25).visibility,k(26).visibility,k(11).visibility,k(12).visibility)
+ };
+}
+const NAMES={lk:'左ひざ',rk:'右ひざ',le:'左ひじ',re:'右ひじ',ls:'左肩（腕の上げ）',rs:'右肩（腕の上げ）',lh:'左の股関節',rh:'右の股関節'};
+const LINKS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+
+function draw(L){
+ c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;
+ g.clearRect(0,0,c.width,c.height);if(!L)return;
+ const vw=v.videoWidth,vh=v.videoHeight,s=Math.min(c.width/vw,c.height/vh),ox=(c.width-vw*s)/2,oy=(c.height-vh*s)/2;
+ const P=p=>[ox+p.x*vw*s,oy+p.y*vh*s];
+ g.lineWidth=4*devicePixelRatio;g.strokeStyle='#fff';g.lineCap='round';
+ for(const[a,b]of LINKS){if(L[a].visibility<.4||L[b].visibility<.4)continue;const[x1,y1]=P(L[a]),[x2,y2]=P(L[b]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
+ for(const i of[0,11,12,13,14,15,16,23,24,25,26,27,28]){if(L[i].visibility<.4)continue;const[x,y]=P(L[i]);g.fillStyle=i>=23?'#c8102e':'#2f8cff';g.beginPath();g.arc(x,y,6*devicePixelRatio,0,7);g.fill();}
+}
+function showLive(f){
+ if(!f){live.innerHTML='';return;}
+ const r=x=>Math.round(x);let a=[];
+ if(mode==='squat')a=[['ひざ',r((f.lk+f.rk)/2)+'°'],['上体の倒れ',r(f.lean)+'°']];
+ else if(mode==='push')a=[['ひじ',r((f.le+f.re)/2)+'°'],['体の線',r(f.body)+'°']];
+ else if(mode==='kumite')a=[['ガード',f.guard?'上がっている':'下がっている'],['足幅',f.stance.toFixed(1)+'倍']];
+ else a=[['左ひざ',r(f.lk)+'°'],['右ひざ',r(f.rk)+'°']];
+ live.innerHTML=a.map(([k,x])=>`<span>${k} <b>${x}</b></span>`).join('');
+}
+
+function onResults(res){
+ const L=res.poseLandmarks;draw(L);
+ if(!L){showLive(null);return;}
+ const f=feats(L);f.t=v.currentTime;showLive(f);
+ if(running&&f.vis>.3)frames.push(f);
+}
+
+function init(){
+ if(typeof Pose==='undefined'){st.textContent='読み取りの部品が読み込めませんでした。電波のよい所でページを開き直してください。';return;}
+ pose=new Pose({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${f}`});
+ pose.setOptions({modelComplexity:1,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
+ pose.onResults(onResults);
+ pose.initialize().then(()=>{ready=true;st.textContent='準備ができました。動画を入れてください。';}).catch(()=>{st.textContent='読み取りの部品が読み込めませんでした。開き直してください。';});
+}
+init();
+
+async function analyze(file,which){
+ if(!ready){st.textContent='まだ準備中です。少し待ってからもう一度入れてください。';return;}
+ target=which;frames=[];running=false;out.innerHTML='';
+ v.src=URL.createObjectURL(file);$('empty').style.display='none';
+ await new Promise(r=>v.onloadeddata=r);
+ AR=v.videoWidth/v.videoHeight;
+ st.textContent=which==='ref'?'お手本を読み取り中…':'読み取り中…（最後まで再生すると結果が出ます）';
+ v.playbackRate=v.duration>60?1:.5;running=true;
+ try{await v.play();}catch(e){st.textContent='再生できませんでした。画面をタップしてからもう一度入れてください。';running=false;return;}
+ const loop=async()=>{
+  if(!running)return;
+  if(!v.paused&&!v.ended){await pose.send({image:v});$('prog').style.width=(v.currentTime/v.duration*100)+'%';}
+  if(v.ended){running=false;$('prog').style.width='100%';finish();return;}
+  requestAnimationFrame(loop);
+ };loop();
+}
+$('pick').addEventListener('change',e=>{const f=e.target.files[0];if(f)analyze(f,'main');e.target.value='';});
+$('ref').addEventListener('change',e=>{const f=e.target.files[0];if(f)analyze(f,'ref');e.target.value='';});
+
+function finish(){
+ if(frames.length<10){st.textContent='体がうまく読み取れませんでした。全身が入るように、明るい所で撮り直してください。';return;}
+ if(target==='ref'){refSeq=frames.slice();frames=[];const ok=saveRef();const nm=E($('kataSel').value);loadRef();st.textContent='お手本を覚えました。次に「動画を撮る・選ぶ」で本人の動画を入れてください。';out.innerHTML=`<div class="res"><h2>「${nm}」のお手本を覚えました</h2><p>読み取れた場面：${refSeq.length}こま。${ok?'このスマホに保存したので、次からは形を選ぶだけで使えます。':'保存はできなかったので、ページを閉じると消えます。'}次に本人の動画を入れると、お手本とのずれを点数にします。</p></div>`;return;}
+ st.textContent='結果が出ました。種目の札を押すと、同じ動画を別の見方で点検できます。';
+ report();
+}
+
+const li=(ok,t,d)=>`<li class="${ok?'ok':'ng'}"><b>${ok?'よい':'直そう'}：${E(t)}</b>${E(d)}</li>`;
+const fmt=t=>{const s=Math.max(0,Math.round(t*10)/10);return Math.floor(s/60)?`${Math.floor(s/60)}分${(s%60).toFixed(1)}秒`:`${s.toFixed(1)}秒`;};
+
+function reps(key,down,up){
+ let st2='up',n=0,mins=[],cur=999;
+ for(const f of frames){const a=key(f);cur=Math.min(cur,a);
+  if(st2==='up'&&a<down)st2='down';
+  else if(st2==='down'&&a>up){n++;mins.push(cur);cur=999;st2='up';}
+  if(st2==='up')cur=Math.min(999,a);}
+ return{n,mins};
+}
+
+function report(){
+ let h='';const F=frames,avg=(k)=>F.reduce((s,f)=>s+f[k],0)/F.length;
+ if(mode==='squat'){
+  const r=reps(f=>(f.lk+f.rk)/2,115,155);const m=r.mins.length?r.mins.reduce((a,b)=>a+b)/r.mins.length:0;
+  const lean=Math.max(...F.map(f=>f.lean));
+  h=`<h2>スクワット</h2><div class="big">${r.n}<small>回</small></div><ul class="items">`+
+   (r.n?li(m<=100,`深さ（一番曲げたときのひざ ${Math.round(m)}°）`,m<=100?'太ももが床と平行くらいまで下がっています。':'もう少し深くしゃがみましょう。ひざの角度100°くらいが目安です。'):li(false,'回数が数えられませんでした','真横から全身を撮ると数えやすくなります。'))+
+   li(lean<45,`上体の倒れ（いちばん倒れたとき ${Math.round(lean)}°）`,lean<45?'背すじが保てています。':'上体が前に倒れすぎです。胸を張って、お尻を後ろに引くように。')+'</ul>';
+ }else if(mode==='push'){
+  const r=reps(f=>(f.le+f.re)/2,100,150);const m=r.mins.length?r.mins.reduce((a,b)=>a+b)/r.mins.length:0;
+  const body=Math.min(...F.map(f=>f.body));
+  h=`<h2>腕立て</h2><div class="big">${r.n}<small>回</small></div><ul class="items">`+
+   (r.n?li(m<=90,`ひじの曲げ（平均 ${Math.round(m)}°）`,m<=90?'しっかり下まで下ろせています。':'もう少し深く。ひじが90°になるくらいまで下ろしましょう。'):li(false,'回数が数えられませんでした','真横から全身を撮ると数えやすくなります。'))+
+   li(body>=160,`体のまっすぐさ（いちばん崩れたとき ${Math.round(body)}°）`,body>=160?'頭からかかとまで一直線です。':'腰が落ちたり上がったりしています。お腹に力を入れて一直線に。')+'</ul>';
+ }else if(mode==='kumite'){
+  const gd=avg('guard')*100,stn=avg('stance');const ys=F.map(f=>f.hipY),bob=(Math.max(...ys)-Math.min(...ys))*100;
+  const down=[];let s=null;for(const f of F){if(!f.guard&&s===null)s=f.t;if(f.guard&&s!==null){if(f.t-s>.4)down.push(s);s=null;}}
+  h=`<h2>組手</h2><div class="big">${Math.round(gd)}<small>％ ガードが上がっていた</small></div><ul class="items">`+
+   li(gd>=70,'ガードの高さ',gd>=70?'手が肩の高さに保てています。':'手が下がる時間が多めです。'+(down.length?`下がった場面：${down.slice(0,4).map(fmt).join('、')}`:''))+
+   li(stn>=1.2&&stn<=2.2,`足幅（肩幅の ${stn.toFixed(1)}倍）`,stn<1.2?'足幅がせまく、押されると崩れやすいです。':stn>2.2?'足幅が広すぎて、出入りが遅くなりがちです。':'動きやすい足幅です。')+
+   li(bob<8,'重心の上下',bob<8?'頭の高さが安定しています。':'上下の揺れが大きめです。ひざを軽く曲げて高さをそろえましょう。')+'</ul>';
+ }else{
+  const kneeMin=Math.min(...F.map(f=>Math.min(f.lk,f.rk)));
+  h='<h2>形</h2>';
+  if(refSeq){
+   const K=Object.keys(NAMES),A=refSeq,B=F,n=A.length,m=B.length;
+   const d=(a,b)=>K.reduce((s,k)=>s+Math.abs(a[k]-b[k]),0)/K.length;
+   // 速さが違っても比べられるよう、動きの順番で合わせる
+   const D=Array.from({length:n+1},()=>new Float32Array(m+1).fill(1e9));D[0][0]=0;
+   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=d(A[i-1],B[j-1])+Math.min(D[i-1][j],D[i][j-1],D[i-1][j-1]);
+   let i=n,j=m,path=[];while(i>0&&j>0){path.push([i-1,j-1]);const a=D[i-1][j-1],b=D[i-1][j],cc=D[i][j-1];if(a<=b&&a<=cc){i--;j--}else if(b<cc)i--;else j--;}
+   const per={};for(const k of K)per[k]=0;let worst=[];
+   for(const[a,b]of path){let wk='',wv=0;for(const k of K){const x=Math.abs(A[a][k]-B[b][k]);per[k]+=x;if(x>wv){wv=x;wk=k;}}worst.push({t:B[b].t,k:wk,v:wv});}
+   for(const k of K)per[k]/=path.length;
+   const avgDiff=K.reduce((s,k)=>s+per[k],0)/K.length,score=Math.max(0,Math.round(100-avgDiff*1.6));
+   worst.sort((a,b)=>b.v-a.v);const picks=[];for(const w of worst){if(picks.every(p=>Math.abs(p.t-w.t)>1))picks.push(w);if(picks.length===3)break;}
+   h+=`<div class="big">${score}<small>点（お手本との近さ）</small></div><p style="margin:8px 0 4px">ずれが大きかった部位</p>`+
+    K.sort((a,b)=>per[b]-per[a]).slice(0,5).map(k=>`<div class="meter"><span>${NAMES[k]}</span><div><i style="width:${Math.min(100,per[k]*2)}%"></i></div><span>${Math.round(per[k])}°</span></div>`).join('')+
+    '<ul class="items">'+picks.map(p=>li(false,`${fmt(p.t)}あたり`,`${NAMES[p.k]}の角度がお手本と${Math.round(p.v)}°ちがいます。動画をその場面まで戻して見比べましょう。`)).join('')+'</ul>';
+  }else h+='<p>お手本の動画を先に入れると、お手本との近さを点数にできます。今は立ち方だけ点検しました。</p>';
+  h+='<ul class="items">'+li(kneeMin<=130,`立ち方の低さ（いちばん曲げたひざ ${Math.round(kneeMin)}°）`,kneeMin<=130?'前屈立ちなどで、しっかり腰が落ちています。':'腰が高めです。前屈立ち・騎馬立ちでは、ひざをもっと曲げて低く。')+'</ul>';
+ }
+ out.innerHTML=`<div class="res">${h}</div>`;
+}
+window.addEventListener('resize',()=>{if(v.paused)g.clearRect(0,0,c.width,c.height);});
+}
+</script>
+</body>
+</html>
