@@ -66,7 +66,9 @@ function openApp() {
       const head = '<script>(' + shim.toString() + ')(' + JSON.stringify(EXEC) + ')<\/script>' +
         '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#8f1222"><link rel="icon" href="icon-192.png">';
       const html = j.result.replace(/<head>/i, '<head>' + head);
-      document.open(); document.write(html); document.close();
+      const btn = '<a href="shisei/" aria-label="姿勢チェック" style="position:fixed;right:10px;bottom:84px;z-index:2147483000;display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;background:#c8102e;color:#fff;font:700 13px/1.15 sans-serif;text-align:center;text-decoration:none;box-shadow:0 3px 10px rgba(0,0,0,.35)">姿勢<br>チェック</a>';
+      const html2 = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, btn + '</body>') : html + btn;
+      document.open(); document.write(html2); document.close();
     })
     .catch(() => { msg('つながりません。電波のよい所で、もう一度ひらいてください。'); document.getElementById('again').hidden = false; });
 }
