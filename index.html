@@ -11,6 +11,12 @@
 <style>
 body{margin:0;background:#0b0b0c;color:#f3f3f3;font:18px/1.6 system-ui,sans-serif;min-height:100vh;display:grid;place-items:center;text-align:center;padding:24px;box-sizing:border-box}
 img{width:96px;height:96px;border-radius:22px;display:block;margin:0 auto 16px}
+.pick{display:grid;gap:16px;width:min(360px,86vw);margin:18px auto 0}
+.kid{display:flex;align-items:center;gap:14px;width:100%;margin:0;padding:18px 20px;border-radius:18px;font-size:24px;font-weight:800;text-align:left;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+.kid span{font-size:34px}
+.kid small{display:block;font-size:14px;font-weight:600;opacity:.85}
+.k0{background:linear-gradient(135deg,#b3001b,#1a1a1a);color:#fff}
+.k1{background:linear-gradient(135deg,#ff8fb8,#fff0f6);color:#7a1f45}
 button{margin-top:16px;background:#e8233a;color:#fff;border:0;border-radius:12px;padding:12px 22px;font:inherit;font-weight:700}
 </style>
 </head>
@@ -29,10 +35,32 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 
 const q = new URLSearchParams(location.search);
 let tk = q.get('t') || '';
+/* 家族のスマホ用：?k=名前~合言葉.名前~合言葉 で開くと、だれの練習をするか選べるようにする */
+let fam = [];
+try {
+  if (q.get('k')) {
+    fam = q.get('k').split('.').map(x => x.split('~')).filter(x => x.length === 2 && x[0] && x[1]).map(x => ({n: x[0], t: x[1]}));
+    if (fam.length) localStorage.setItem('kt_family', JSON.stringify(fam));
+  } else fam = JSON.parse(localStorage.getItem('kt_family') || '[]');
+} catch (e) { fam = []; }
 try {
   if (tk) localStorage.setItem('kt_token', tk);
-  else tk = localStorage.getItem('kt_token') || '';
+  else if (!fam.length) tk = localStorage.getItem('kt_token') || '';
 } catch (e) {}
+function showPick() {
+  if (q.get('k') || q.get('pick')) history.replaceState(null, '', location.pathname);
+  document.getElementById('again').hidden = true;
+  msg('だれの練習をする？');
+  const box = document.createElement('div'); box.className = 'pick';
+  fam.forEach((f, i) => {
+    const b = document.createElement('button');
+    b.className = 'kid k' + (i % 2);
+    b.innerHTML = '<span>' + (i % 2 ? '🌸' : '🔥') + '</span><div>' + f.n.replace(/[<>&]/g, '') + '<small>タップして はじめる</small></div>';
+    b.onclick = () => { tk = f.t; box.remove(); openApp(); };
+    box.appendChild(b);
+  });
+  document.getElementById('msg').after(box);
+}
 
 /* グーグルの画面で使っている「google.script.run」を、ここでも使えるようにする */
 function shim(EXEC) {
@@ -67,13 +95,14 @@ function openApp() {
         '<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#8f1222"><link rel="icon" href="icon-192.png">';
       const html = j.result.replace(/<head>/i, '<head>' + head);
       const btn = '<a href="shisei/" aria-label="姿勢チェック" style="position:fixed;right:10px;bottom:84px;z-index:2147483000;display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;background:#c8102e;color:#fff;font:700 13px/1.15 sans-serif;text-align:center;text-decoration:none;box-shadow:0 3px 10px rgba(0,0,0,.35)">姿勢<br>チェック</a>';
-      const html2 = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, btn + '</body>') : html + btn;
+      const sw = fam.length > 1 ? '<a href="./?pick=1" aria-label="ほかの子にかえる" style="position:fixed;left:10px;bottom:84px;z-index:2147483000;display:flex;align-items:center;justify-content:center;width:58px;height:58px;border-radius:50%;background:#333;color:#fff;font:700 12px/1.15 sans-serif;text-align:center;text-decoration:none;box-shadow:0 3px 10px rgba(0,0,0,.35);border:2px solid #fff">👤<br>かえる</a>' : '';
+      const html2 = /<\/body>/i.test(html) ? html.replace(/<\/body>/i, btn + sw + '</body>') : html + btn + sw;
       document.open(); document.write(html2); document.close();
     })
     .catch(() => { msg('つながりません。電波のよい所で、もう一度ひらいてください。'); document.getElementById('again').hidden = false; });
 }
 document.getElementById('again').onclick = openApp;
-openApp();
+if (fam.length > 1 && !q.get('t')) showPick(); else openApp();
 </script>
 </body>
 </html>
