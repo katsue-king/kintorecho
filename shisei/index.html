@@ -164,6 +164,17 @@ header p{margin:2px 0 0;color:#c9d0d6;font-size:15px}
 .body svg{width:150px;height:300px}
 @keyframes pul{0%,100%{opacity:1}50%{opacity:.45}}
 .hot{animation:pul 1.2s ease-in-out infinite}
+.ring{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center}
+.ring svg{width:150px;height:150px}
+@keyframes ringin{from{stroke-dashoffset:var(--full)}}
+.ringarc{animation:ringin 1.2s ease-out}
+.dl{display:grid;grid-template-columns:76px 1fr;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.dl svg{width:76px;height:96px}
+.dl b{font-size:18px}
+.gw{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:10px}
+.gw div{background:var(--bg);border-radius:14px;padding:10px 12px}
+.gw .ar{font-size:30px;font-weight:800;line-height:1}
+.hr{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:16px}
 @keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 .arrowg{transform-origin:50% 100%;animation:grow 1s ease-out}
 .musc{display:grid;gap:8px}
@@ -233,7 +244,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <label class="big sub filebtn">お手本の動画をえらぶ<input id="fRef2" type="file" accept="video/*"></label></div>
   <div id="cmpBox" hidden>
     <div class="kpis" id="cmpK"></div>
-    <div class="card"><h3>ここが違う（大きい順）</h3><ol class="diffs" id="diffs"></ol></div>
+    <div class="card"><h3>ここが違う（大きい順）</h3><ol class="diffs" id="diffs" style="padding:0;margin:8px 0 0"></ol></div>
     <div class="card">
       <div class="pair"><canvas id="cvA" class="cv3"></canvas><canvas id="cvB" class="cv3"></canvas></div>
       <div class="ctrl"><button id="playC">▶</button><button id="ovl" aria-pressed="false">重ねる</button><input id="seekC" type="range" min="0" max="1000" value="0" aria-label="場所"></div>
@@ -246,7 +257,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 <div id="tHist" class="tp" hidden>
   <div class="card"><h3 id="hTitle">伸び</h3>
     <div class="row" id="hSel" style="margin:10px 0"></div>
-    <svg class="chart" id="chHist" style="height:200px"></svg>
+    <div id="hSum"></div><svg class="chart" id="chHist" style="height:200px"></svg>
     <div id="hList"></div>
   </div>
 </div>
@@ -459,9 +470,10 @@ function dtw(A,B,mirror){
   path.reverse();
   const map=new Array(n).fill(0);path.forEach(([a,b])=>map[a]=b);
   const per=new Array(9).fill(0),sg=new Array(9).fill(0),curve=new Array(n).fill(0);
-  path.forEach(([a,b])=>{let s=0;for(let k=0;k<9;k++){const d=fa[a][k]-fb[b][k];per[k]+=Math.abs(d);sg[k]+=d;s+=Math.abs(d)}curve[a]=s/9});
+  const worst=new Array(9).fill(0).map(()=>[0,0]);
+  path.forEach(([a,b])=>{let s=0;for(let k=0;k<9;k++){const d=fa[a][k]-fb[b][k];per[k]+=Math.abs(d);sg[k]+=d;s+=Math.abs(d);if(Math.abs(d)>worst[k][0])worst[k]=[Math.abs(d),a]}curve[a]=s/9});
   const L=path.length;
-  return {map,per:per.map(v=>v/L),sg:sg.map(v=>v/L),curve,mean:per.reduce((x,y)=>x+y,0)/9/L,mirror};
+  return {map,worst,per:per.map(v=>v/L),sg:sg.map(v=>v/L),curve,mean:per.reduce((x,y)=>x+y,0)/9/L,mirror};
 }
 /* 前の形式のお手本（画面の上の角度だけ） */
 function ang2(a,b,c,AR){const x1=(a[0]-b[0])*AR,y1=a[1]-b[1],x2=(c[0]-b[0])*AR,y2=c[1]-b[1];const d=Math.hypot(x1,y1)*Math.hypot(x2,y2);return d?Math.acos(Math.max(-1,Math.min(1,(x1*x2+y1*y2)/d)))*180/Math.PI:180}
@@ -499,8 +511,9 @@ function svgLine(svg,series,opt={}){
   if(opt.ref!=null)o+=`<line x1="${pl}" x2="${w-6}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="#ffb000" stroke-dasharray="5 4"/>`;
   o+=series.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" points="${s.d.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('');
   if(opt.secs)o+=`<text x="${w-6}" y="${h-4}" text-anchor="end" font-size="13" fill="currentColor" opacity=".7">${opt.secs.toFixed(1)}秒</text><text x="${pl}" y="${h-4}" font-size="13" fill="currentColor" opacity=".7">0秒</text>`;
+  if(opt.dots){series[0].d.forEach((v,i)=>{o+=`<circle cx="${X(i)}" cy="${Y(v)}" r="5" fill="#e8251a"/>`});const li=series[0].d.length-1;o+=`<text x="${X(li)-8}" y="${Math.max(Y(series[0].d[li])-10,16)}" text-anchor="end" font-size="15" font-weight="800" fill="currentColor">今 ${(+series[0].d[li]).toFixed(1)}</text>`}
   if(opt.peak){let bi=0;series[0].d.forEach((v,i)=>{if(v>series[0].d[bi])bi=i});const px=X(bi),py=Y(series[0].d[bi]);o+=`<circle cx="${px}" cy="${py}" r="6" fill="#ffd60a" stroke="#000" stroke-width="2"/><text x="${px>w/2?px-10:px+10}" text-anchor="${px>w/2?'end':'start'}" y="${Math.max(py+5,20)}" font-size="14" font-weight="800" fill="currentColor">${opt.peak}</text>`}
-  o+=`<line class="cur" x1="${pl}" x2="${pl}" y1="${pt}" y2="${h-pb}" stroke="#ffd60a" stroke-width="2"/>`;
+  if(!opt.noCur)o+=`<line class="cur" x1="${pl}" x2="${pl}" y1="${pt}" y2="${h-pb}" stroke="#ffd60a" stroke-width="2"/>`;
   svg.innerHTML=o;svg._X=X;svg._n=n;
 }
 function setCursor(i){document.querySelectorAll('#tNum svg.chart').forEach(svg=>{const c=svg.querySelector('.cur');if(c&&svg._X){const x=svg._X(Math.min(i,svg._n-1));c.setAttribute('x1',x);c.setAttribute('x2',x)}})}
@@ -590,6 +603,7 @@ $('seek').oninput=e=>{const i=Math.round(e.target.value/1000*(resA.N-1));$('vA')
 $('seek3').oninput=e=>{showFrame(Math.round(e.target.value/1000*(resA.N-1)),'seek3')};
 $('seekC').oninput=e=>{cur=Math.round(e.target.value/1000*(resA.N-1));drawCmp(cur)};
 $('vA').addEventListener('seeked',()=>{if(!timer)showFrame(idxAt($('vA').currentTime),'v')});
+$('diffs').addEventListener('click',e=>{const b=e.target.closest('[data-jk]');if(!b||!cmp)return;cur=cmp.worst[+b.dataset.jk][1];drawCmp(cur);$('cvA').scrollIntoView({behavior:'smooth',block:'center'})});
 $('ovl').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('cvB').style.display=b.getAttribute('aria-pressed')==='true'?'none':'';$('cvA').parentElement.style.gridTemplateColumns=b.getAttribute('aria-pressed')==='true'?'1fr':'1fr 1fr';$('cmpLeg').textContent=b.getAttribute('aria-pressed')==='true'?'自分（赤・青）の上に、お手本（うすい緑）を重ねています。ずれている所ほど線が離れます。':'左＝自分（赤・青）、右＝お手本（緑）。同じタイミングに合わせて動きます。';drawCmp(cur)};
 document.querySelectorAll('.vw').forEach(b=>b.onclick=()=>{const v=b.dataset.v;view.yaw=v==='side'?-Math.PI/2:0;view.pitch=v==='top'?1.35:.18;showFrame(cur)});
 dragRotate($('cv3'),()=>showFrame(cur));dragRotate($('cvA'),()=>drawCmp(cur));dragRotate($('cvB'),()=>drawCmp(cur));
@@ -601,7 +615,8 @@ $('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
 };
 
 function prevRec(){const rs=store.records.filter(r=>r.name===store.sel&&r.kind===kind);return rs.length>1?rs[rs.length-2]:null}
-function trend(v,p,better){if(p==null)return '';const d=v-p;if(Math.abs(d)<1e-9)return '<em>前回と同じ</em>';const good=better==='low'?d<0:d>0;return `<em class="${good?'up':'dn'}">前回より${d>0?'＋':'−'}${Math.abs(d).toFixed(1)}</em>`}
+const TOL={sway:.5,lr:2,hip:2,grf:.1,hand:.2,match:2,reps:.5,kneeMin:3};
+function trend(v,p,better,tk){if(p==null)return '';const d=v-p;if(Math.abs(d)<(TOL[tk]!=null?TOL[tk]:Math.max(.05,Math.abs(p)*.05)))return '<em>前回と同じくらい</em>';const good=better==='low'?d<0:d>0;return `<em class="${good?'up':'dn'}">前回より${d>0?'＋':'−'}${Math.abs(d).toFixed(1)}</em>`}
 function drawCharts(){
   const R=resA,secs=R.N/R.fps;
   svgLine($('chKnee'),[{d:R.kneeR,c:'#ff3b30'},{d:R.kneeL,c:'#2f8bff'}],{secs});
@@ -641,12 +656,12 @@ function renderResult(){
   const R=resA,S=R.scores,p=prevRec(),ps=p?p.s:{};
   const W=wKg(),kmh=S.hand*3.6;
   $('kpis').innerHTML=
-    card('sway','ふらつき（重心のぶれ）',S.sway.toFixed(1),'cm',rate(S.sway,3,6,true),S.sway<=3?'体の中心がほとんど動かず、ぴたっと止まれています。':S.sway<=6?'少しゆれています。止める所で、おへそを動かさない意識を。':'大きくゆれています。極めた所で、おへそを止めましょう。',trend(S.sway,ps.sway,'low'))+
-    card('lr','左右のそろい方（ひざの差）',S.lr.toFixed(0),'°',rate(S.lr,10,20,true),'左右で同じ立ち方をする所は、差が小さいほどそろっています。',trend(S.lr,ps.lr,'low'))+
-    card('hip','腰の低さ（平均の高さ）',S.hip.toFixed(0),'cm',null,'腰の線の高さです。一番低い所は'+S.hipMin.toFixed(0)+'cm。前回と比べて、下がっていれば腰が落ちています。',trend(S.hip,ps.hip,'low'))+
-    card('grf','床をふむ力（一番強い時）',S.grf.toFixed(1),'倍',null,'体重の'+S.grf.toFixed(1)+'倍の力で床をふんでいます'+(W?'（約'+Math.round(S.grf*W)+'キロ分）':'')+'。',trend(S.grf,ps.grf,'high'),scaleBar(S.grf,4,[[1.2,'歩く'],[2.5,'走る']],'自分 '+S.grf.toFixed(1)+'倍'))+
-    card('hand','手の速さ（一番速い時）',kmh.toFixed(0),'キロ',null,'時速'+kmh.toFixed(0)+'キロ（秒速'+S.hand.toFixed(1)+'メートル）。',trend(S.hand,ps.hand,'high'),scaleBar(kmh,45,[[5,'歩く'],[18,'自転車'],[35,'車']],'自分 '+kmh.toFixed(0)+'キロ'))+
-    card('knee','ひざの曲げ（一番深い時）',S.kneeMin.toFixed(0),'°',null,'180°がまっすぐ。数字が小さいほど深く曲げています。',trend(S.kneeMin,ps.kneeMin,'low'))+
+    card('sway','ふらつき（重心のぶれ）',S.sway.toFixed(1),'cm',rate(S.sway,3,6,true),S.sway<=3?'体の中心がほとんど動かず、ぴたっと止まれています。':S.sway<=6?'少しゆれています。止める所で、おへそを動かさない意識を。':'大きくゆれています。極めた所で、おへそを止めましょう。',trend(S.sway,ps.sway,'low','sway'))+
+    card('lr','左右のそろい方（ひざの差）',S.lr.toFixed(0),'°',rate(S.lr,10,20,true),'左右で同じ立ち方をする所は、差が小さいほどそろっています。',trend(S.lr,ps.lr,'low','lr'))+
+    card('hip','腰の低さ（平均の高さ）',S.hip.toFixed(0),'cm',null,'腰の線の高さです。一番低い所は'+S.hipMin.toFixed(0)+'cm。前回と比べて、下がっていれば腰が落ちています。',trend(S.hip,ps.hip,'low','hip'))+
+    card('grf','床をふむ力（一番強い時）',S.grf.toFixed(1),'倍',null,'体重の'+S.grf.toFixed(1)+'倍の力で床をふんでいます'+(W?'（約'+Math.round(S.grf*W)+'キロ分）':'')+'。',trend(S.grf,ps.grf,'high','grf'),scaleBar(S.grf,4,[[1.2,'歩く'],[2.5,'走る']],'自分 '+S.grf.toFixed(1)+'倍'))+
+    card('hand','手の速さ（一番速い時）',kmh.toFixed(0),'キロ',null,'時速'+kmh.toFixed(0)+'キロ（秒速'+S.hand.toFixed(1)+'メートル）。',trend(S.hand,ps.hand,'high','hand'),scaleBar(kmh,45,[[5,'歩く'],[18,'自転車'],[35,'車']],'自分 '+kmh.toFixed(0)+'キロ'))+
+    card('knee','ひざの曲げ（一番深い時）',S.kneeMin.toFixed(0),'°',null,'180°がまっすぐ。数字が小さいほど深く曲げています。',trend(S.kneeMin,ps.kneeMin,'low','kneeMin'))+
     '<p class="note">「よくできた・ふつう・がんばろう」は、このアプリの目安です。</p>';
   // 筋肉
   const M=R.mus,mxp=a=>Math.max(...a),refs={knee:2.5,hip:3,ank:2};
@@ -664,8 +679,19 @@ function renderResult(){
 }
 const wKg=()=>+(store.people[store.sel]||{}).w||0;
 function drawDiff(){
-  const secs=resA.N/resA.fps;svgLine($('chDiff'),[{d:cmp.curve,c:'#e8251a'}],{secs,lo:0});
+  const secs=resA.N/resA.fps;svgLine($('chDiff'),[{d:cmp.curve,c:'#e8251a'}],{secs,lo:0,peak:'一番ずれた所'});
 }
+const FIG={j:{h:[40,12],rs:[28,26],ls:[52,26],re:[20,42],le:[60,42],rw:[16,58],lw:[64,58],rh:[33,52],lh:[47,52],rk:[30,70],lk:[50,70],ra:[28,88],la:[52,88]},
+  hi:[['rk'],['lk'],['rh'],['lh'],['re'],['le'],['rs'],['ls'],['spine']]};
+function fig(k){const J=FIG.j,L=(a,b,c)=>`<line x1="${J[a][0]}" y1="${J[a][1]}" x2="${J[b][0]}" y2="${J[b][1]}" stroke="${c||'currentColor'}" stroke-width="4" stroke-linecap="round"/>`;
+  const sp='<line x1="40" y1="26" x2="40" y2="52" stroke="currentColor" stroke-width="4"/>';
+  let o=`<svg viewBox="0 0 80 96"><circle cx="40" cy="12" r="7" fill="currentColor"/>${L('rs','ls')}${sp}${L('rh','lh')}${L('rs','re')}${L('re','rw')}${L('ls','le')}${L('le','lw')}${L('rh','rk')}${L('rk','ra')}${L('lh','lk')}${L('lk','la')}`;
+  const h=FIG.hi[k][0];
+  o+=h==='spine'?'<line x1="40" y1="26" x2="40" y2="52" stroke="#e8251a" stroke-width="7" stroke-linecap="round" class="hot"/>':`<circle cx="${J[h][0]}" cy="${J[h][1]}" r="8" fill="#e8251a" class="hot"/><circle cx="${J[h][0]}" cy="${J[h][1]}" r="3" fill="#fff"/>`;
+  return o+'<text x="12" y="95" font-size="9" fill="currentColor" opacity=".6">右</text><text x="62" y="95" font-size="9" fill="currentColor" opacity=".6">左</text></svg>'}
+function ring(score,label){const r=60,c=2*Math.PI*r,off=c*(1-score/100),col=score>=90?'#30a46c':score>=75?'#2f8bff':score>=60?'#ff9f0a':'#e8251a';
+  return `<svg viewBox="0 0 150 150"><circle cx="75" cy="75" r="${r}" fill="none" stroke="currentColor" stroke-opacity=".12" stroke-width="16"/><circle class="ringarc" style="--full:${c}" cx="75" cy="75" r="${r}" fill="none" stroke="${col}" stroke-width="16" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}" transform="rotate(-90 75 75)"/><text x="75" y="80" text-anchor="middle" font-size="44" font-weight="800" fill="currentColor">${score}</text><text x="75" y="104" text-anchor="middle" font-size="15" fill="currentColor" opacity=".7">点</text></svg>`}
+const rankOf=s=>s>=90?['そっくり！','お手本とほとんど同じ動きです。']:s>=75?['おしい！','あと少しでお手本どおりです。下の「ここが違う」を直しましょう。']:s>=60?['もう少し','ずれている所がいくつかあります。1つずつ直しましょう。']:['練習しよう','お手本と大きく違う所があります。ゆっくり動画で見比べましょう。'];
 function renderCmp(){
   if(!resB&&legacyRef&&mode==='kata'){cmp=null;const L=legacyCompare(resA,legacyRef);resA.scores.match=L.score;$('cmpNone').hidden=false;$('cmpBox').hidden=true;
     $('cmpNone').innerHTML=`<div class="kpi"><span>お手本との一致度（前のお手本・角度だけ）</span><b>${L.score}<small style="font-size:18px">点</small></b></div><h3 style="margin-top:12px">ずれが大きかった所</h3><ol class="diffs">${L.top.map(([v,n])=>`<li><b>${n}</b>：平均${v.toFixed(0)}°ずれ</li>`).join('')}</ol><p class="note">お手本の動画を入れ直すと、立体で重ねて比べられるようになります。</p><label class="big sub filebtn">お手本の動画をえらぶ<input id="fRef3" type="file" accept="video/*"></label>`;
@@ -673,11 +699,11 @@ function renderCmp(){
   if(!$('fRef2')){$('cmpNone').innerHTML=CMP0;$('fRef2').onchange=onRefVideo}
   if(!resB){$('cmpNone').hidden=false;$('cmpBox').hidden=true;return}
   cmp=compare(resA,resB);$('cmpNone').hidden=true;$('cmpBox').hidden=false;
-  $('cmpK').innerHTML=`<div class="kpi"><span>お手本との一致度</span><b>${cmp.score}<small style="font-size:18px">点</small></b>${trend(cmp.score,(prevRec()||{s:{}}).s.match,'high')}<div class="note">100点がぴったり同じ</div></div><div class="kpi"><span>平均のずれ</span><b>${cmp.mean.toFixed(0)}<small style="font-size:18px">°</small></b><div class="note">${cmp.mirror?'お手本は左右反対の向きとして比べました':'同じ向きとして比べました'}</div></div>`;
+  {const rk=rankOf(cmp.score);$('cmpK').innerHTML=`<div class="card ring" style="grid-column:1/-1;margin:0">${ring(cmp.score)}<div><div style="font-size:28px;font-weight:800">${rk[0]}</div><div>${rk[1]}</div><div>${trend(cmp.score,(prevRec()||{s:{}}).s.match,'high','match')}</div><div class="note">平均のずれ${cmp.mean.toFixed(0)}°。${cmp.mirror?'お手本は左右反対の向きとして比べました。':''}点数の分け方はこのアプリの目安です。</div></div></div>`}
   const order=cmp.per.map((v,k)=>[v,k]).filter(x=>x[0]>=5).sort((a,b)=>b[0]-a[0]).slice(0,4);
   $('diffs').innerHTML=order.map(([v,k])=>{const s=cmp.sg[k];let w;
     if(k<4)w=s<0?'お手本より深く曲がっている':'お手本より曲がりが浅い';else if(k<6)w=s<0?'お手本より曲げすぎ':'お手本より伸びている';else if(k<8)w=s<0?'お手本よりわきが閉じている':'お手本よりわきが開いている';else w=s>0?'お手本より前に傾いている':'お手本より起きている';
-    return `<li><b>${FN[k]}</b>：${w}（平均${v.toFixed(0)}°ずれ）</li>`}).join('')||'<li style="list-style:none"><b class="up">◎ 大きく違う所はありません</b>（どこも平均5°より小さいずれです）</li>';
+    return `<li class="dl" style="list-style:none">${fig(k)}<div><b>${FN[k]}</b><br>${w}<br><span class="note">平均${v.toFixed(0)}°のずれ</span><br><button class="chip" style="min-height:44px;font-size:15px;margin-top:4px" data-jk="${k}">一番ずれた場面を見る</button></div></li>`}).join('')||'<li style="list-style:none"><b class="up">◎ 大きく違う所はありません</b>（どこも平均5°より小さいずれです）</li>';
   resA.scores.match=cmp.score;
 }
 
@@ -694,8 +720,12 @@ function drawHist(){
   $('hTitle').textContent=store.sel+'さんの伸び';
   const pts=rs.filter(r=>r.s[hk]!=null);
   if(pts.length<2){$('chHist').innerHTML='<text x="10" y="40" font-size="16" fill="currentColor">2回以上分析すると、ここに伸びのグラフが出ます。</text>'}
-  else svgLine($('chHist'),[{d:pts.map(r=>r.s[hk]),c:'#e8251a'}]);
-  $('hList').innerHTML=rs.slice().reverse().slice(0,20).map(r=>`<div style="padding:8px 0;border-top:1px solid var(--line);font-size:16px"><b>${esc(r.d)}</b>　${esc(r.kind)}　ぶれ${r.s.sway.toFixed(1)}cm・左右差${r.s.lr.toFixed(0)}°・腰${r.s.hip.toFixed(0)}cm${r.s.match!=null?'・一致'+r.s.match+'点':''}</div>`).join('');
+  else{{const d=pts.map(r=>r.s[hk]),m=(Math.max(...d)+Math.min(...d))/2,h=Math.max((Math.max(...d)-Math.min(...d))/2,(TOL[hk]||.5)*3);svgLine($('chHist'),[{d,c:'#e8251a'}],{dots:1,lo:Math.max(0,m-h),hi:m+h,noCur:1})}}
+  const low=['sway','lr','hip'].includes(hk),nm=(HK.find(x=>x[0]===hk)||[,''])[1];
+  if(pts.length>=2){const f=pts[0].s[hk],l=pts[pts.length-1].s[hk],q=pts[pts.length-2].s[hk],tl=TOL[hk]||0,good=(a,b)=>Math.abs(b-a)>=tl&&(low?b<a:b>a),bad=(a,b)=>Math.abs(b-a)>=tl&&!good(a,b),arw=(a,b)=>!good(a,b)&&!bad(a,b)?'<span class="ar">→</span>':good(a,b)?'<span class="ar up">⬆</span>':'<span class="ar dn">⬇</span>';
+    $('hSum').innerHTML=`<div class="gw"><div>${arw(q,l)}<div><b>前回から</b> ${(+q).toFixed(1)} → <b>${(+l).toFixed(1)}</b></div><div class="note">${good(q,l)?'良くなった！':bad(q,l)?'今回は下がった':'同じくらい'}</div></div><div>${arw(f,l)}<div><b>はじめから</b> ${(+f).toFixed(1)} → <b>${(+l).toFixed(1)}</b></div><div class="note">${pts.length}回の記録${good(f,l)?'。ちゃんと伸びています！':bad(f,l)?'':'。まだ大きな変化はありません'}</div></div></div><p class="note">${nm}は${low?'小さい':'大きい'}ほど良いです。⬆が良くなった、⬇が下がった印です。</p>`}
+  else $('hSum').innerHTML='';
+  $('hList').innerHTML=rs.slice().reverse().slice(0,20).map(r=>`<div class="hr"><span class="badge ${r.s.match!=null?(r.s.match>=75?'b3':r.s.match>=60?'b2':'b1'):'b2'}" style="margin:0">${esc(r.kind)}</span><div><b>${esc(r.d)}</b><br><span class="note">ふらつき${r.s.sway.toFixed(1)}cm・腰${r.s.hip.toFixed(0)}cm${r.s.reps!=null?'・'+r.s.reps+'回':''}</span></div><b style="font-size:22px">${r.s.match!=null?r.s.match+'点':''}</b></div>`).join('');
 }
 function drawHistHome(){
   const rs=store.records.filter(r=>r.name===store.sel);
