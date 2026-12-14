@@ -142,6 +142,30 @@ header p{margin:2px 0 0;color:#c9d0d6;font-size:15px}
 .live b{font-size:26px;display:block;line-height:1.1}
 .live span{font-size:14px;color:var(--sub)}
 .chart{width:100%;height:170px;display:block}
+.rc{display:grid;grid-template-columns:84px 1fr;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin:10px 0}
+.rc svg.ic{width:84px;height:84px}
+.rc h4{margin:0;font-size:17px;color:var(--sub);font-weight:700}
+.rc .v{font-size:34px;font-weight:800;line-height:1.1}
+.rc .v small{font-size:17px}
+.rc .cm{font-size:16px;margin-top:2px}
+.stars{display:flex;gap:4px;margin:4px 0}
+.stars i{flex:1;height:12px;border-radius:6px;background:var(--line)}
+.stars i.on1{background:#e8251a}.stars i.on2{background:#ff9f0a}.stars i.on3{background:#30a46c}
+.badge{display:inline-block;font-size:15px;font-weight:800;border-radius:999px;padding:1px 10px;color:#fff;margin-left:6px;vertical-align:middle}
+.b3{background:#30a46c}.b2{background:#ff9f0a}.b1{background:#e8251a}
+.scale{position:relative;height:50px;margin:14px 8px 0}
+.scale .ln{position:absolute;left:0;right:0;top:20px;height:8px;border-radius:4px;background:linear-gradient(90deg,#30a46c,#ff9f0a,#e8251a)}
+.scale .mk{position:absolute;top:0;width:0;height:46px}
+.scale .mk b{position:absolute;left:-7px;top:12px;width:14px;height:24px;border-radius:4px;background:var(--ink);border:2px solid var(--card)}
+.scale .mk span{position:absolute;top:34px;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:var(--sub)}
+.scale .me b{background:#ffd60a;height:30px;top:9px;border-color:#000}
+.scale .me span{top:-6px;color:var(--ink);font-weight:800;font-size:13px}
+.body{display:grid;grid-template-columns:150px 1fr;gap:14px;align-items:center}
+.body svg{width:150px;height:300px}
+@keyframes pul{0%,100%{opacity:1}50%{opacity:.45}}
+.hot{animation:pul 1.2s ease-in-out infinite}
+@keyframes grow{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+.arrowg{transform-origin:50% 100%;animation:grow 1s ease-out}
 .musc{display:grid;gap:8px}
 .musc .r{display:grid;grid-template-columns:7.5em 1fr 3.5em;gap:8px;align-items:center;font-size:16px}
 .musc .t{height:22px;background:var(--line);border-radius:11px;overflow:hidden}
@@ -189,15 +213,15 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
 
 <div id="tNum" class="tp" hidden>
   <div class="card" id="tenken"></div>
-  <div class="kpis" id="kpis"></div>
+  <div id="kpis"></div>
   <div class="card"><h3>ひざの角度 <span class="legend">赤＝右・青＝左（180°がまっすぐ）</span></h3><svg class="chart" id="chKnee"></svg></div>
   <div class="card"><h3>腰の高さ（cm）</h3><svg class="chart" id="chHip"></svg></div>
   <div class="card"><h3>重心のぶれ（cm） <span class="legend">赤＝前後・青＝左右</span></h3><svg class="chart" id="chCom"></svg></div>
   <div class="card"><h3>床から受ける力 <span class="tag">推定</span> <span class="legend">体重の何倍か</span></h3><svg class="chart" id="chGrf"></svg>
     <p class="note">重心の上下の動き（加速）から計算した力です。体全体で受ける力の合計で、足ごとの力は分けて測れません。</p></div>
   <div class="card"><h3>手の速さ（m/秒） <span class="legend">赤＝右手・青＝左手</span></h3><svg class="chart" id="chHand"></svg></div>
-  <div class="card"><h3>筋肉の負担 <span class="tag">推定・目安</span></h3>
-    <div class="musc" id="musc"></div>
+  <div class="card"><h3>体のどこをがんばって使ったか <span class="tag">推定・目安</span></h3>
+    <div class="body"><svg id="bodyMap" viewBox="0 0 150 300" aria-label="体の地図"></svg><div class="musc" id="musc"></div></div>
     <details><summary>どうやって出しているか</summary>
     <p class="note">床から受ける力（推定）を、重心の位置から左右の足に分け、ひざ・股関節・足首からその力の線までの距離をかけて「関節を動かすのに必要な力の強さ」を出しています。筋肉の電気を測る機械ではないので、筋肉ひとつずつの値ではなく、関節まわりの筋肉の負担の目安です。100％は、ふつうの大人がしっかり力を出したときのおおよその強さです。</p></details>
   </div>
@@ -475,6 +499,7 @@ function svgLine(svg,series,opt={}){
   if(opt.ref!=null)o+=`<line x1="${pl}" x2="${w-6}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="#ffb000" stroke-dasharray="5 4"/>`;
   o+=series.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" points="${s.d.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('');
   if(opt.secs)o+=`<text x="${w-6}" y="${h-4}" text-anchor="end" font-size="13" fill="currentColor" opacity=".7">${opt.secs.toFixed(1)}秒</text><text x="${pl}" y="${h-4}" font-size="13" fill="currentColor" opacity=".7">0秒</text>`;
+  if(opt.peak){let bi=0;series[0].d.forEach((v,i)=>{if(v>series[0].d[bi])bi=i});const px=X(bi),py=Y(series[0].d[bi]);o+=`<circle cx="${px}" cy="${py}" r="6" fill="#ffd60a" stroke="#000" stroke-width="2"/><text x="${px>w/2?px-10:px+10}" text-anchor="${px>w/2?'end':'start'}" y="${Math.max(py+5,20)}" font-size="14" font-weight="800" fill="currentColor">${opt.peak}</text>`}
   o+=`<line class="cur" x1="${pl}" x2="${pl}" y1="${pt}" y2="${h-pb}" stroke="#ffd60a" stroke-width="2"/>`;
   svg.innerHTML=o;svg._X=X;svg._n=n;
 }
@@ -582,8 +607,8 @@ function drawCharts(){
   svgLine($('chKnee'),[{d:R.kneeR,c:'#ff3b30'},{d:R.kneeL,c:'#2f8bff'}],{secs});
   svgLine($('chHip'),[{d:R.hipH,c:'#e8251a'}],{secs});
   svgLine($('chCom'),[{d:R.swayX,c:'#ff3b30'},{d:R.swayZ,c:'#2f8bff'}],{secs});
-  svgLine($('chGrf'),[{d:R.grf,c:'#e8251a'}],{secs,lo:0,ref:1});
-  svgLine($('chHand'),[{d:R.handR,c:'#ff3b30'},{d:R.handL,c:'#2f8bff'}],{secs,lo:0});
+  svgLine($('chGrf'),[{d:R.grf,c:'#e8251a'}],{secs,lo:0,ref:1,peak:'ここが一番強い'});
+  svgLine($('chHand'),[{d:R.handR,c:'#ff3b30'},{d:R.handL,c:'#2f8bff'}],{secs,lo:0,peak:'右手の一番速い所'});
   setCursor(cur);
 }
 function tenken(R){
@@ -601,20 +626,39 @@ function tenken(R){
   else{const s=R.scores;h=`<h3>形の点検</h3><ul style="padding:0">`+li(s.sway<6,`重心のぶれ（${s.sway.toFixed(1)}cm）`,s.sway<6?'重心が安定しています。':'重心が大きく動いています。極めた所でぴたっと止まれているか確かめましょう。')+li(s.lr<20,`左右のひざの差（平均${s.lr.toFixed(0)}°）`,'左右で同じ立ち方をする所は、差が小さいほどそろっています。')+li(true,`いちばん低い腰の高さ（${s.hipMin.toFixed(0)}cm）`,'立ち方の低さです。「伸び」で前回と比べられます。')+'</ul>'+(resB||savedRef||legacyRef?'<p class="note">お手本との比べは「お手本比べ」にあります。</p>':'')}
   $('tenken').innerHTML=h;
 }
+const IC={
+ sway:'<svg class="ic" viewBox="0 0 84 84"><line x1="42" y1="10" x2="42" y2="72" stroke="currentColor" stroke-width="3" opacity=".25"/><g class="hot"><circle cx="42" cy="40" r="11" fill="#ffd60a" stroke="#000" stroke-width="2"/></g><path d="M22 40h-10M62 40h10" stroke="#2f8bff" stroke-width="4" stroke-linecap="round"/><path d="M14 34l-4 6 4 6M70 34l4 6-4 6" stroke="#2f8bff" stroke-width="3" fill="none"/><rect x="20" y="72" width="44" height="6" rx="3" fill="currentColor" opacity=".3"/></svg>',
+ lr:'<svg class="ic" viewBox="0 0 84 84"><circle cx="42" cy="12" r="7" fill="currentColor"/><path d="M42 19v24M42 43l-14 14v18M42 43l14 14v18" stroke-width="6" stroke-linecap="round" fill="none" stroke="currentColor"/><path d="M28 57l-4 18" stroke="#2f8bff" stroke-width="6" stroke-linecap="round"/><path d="M56 57l4 18" stroke="#ff3b30" stroke-width="6" stroke-linecap="round"/><text x="42" y="66" text-anchor="middle" font-size="14" font-weight="800" fill="#ff9f0a">=</text></svg>',
+ hip:'<svg class="ic" viewBox="0 0 84 84"><circle cx="42" cy="12" r="7" fill="currentColor"/><path d="M42 19v22M42 41l-18 8 -6 26M42 41l18 8 6 26" stroke-width="6" stroke-linecap="round" fill="none" stroke="currentColor"/><line x1="6" y1="41" x2="78" y2="41" stroke="#e8251a" stroke-width="3" stroke-dasharray="5 4"/><path d="M76 41v34" stroke="#e8251a" stroke-width="2"/><path d="M72 71l4 5 4-5" stroke="#e8251a" stroke-width="2" fill="none"/></svg>',
+ grf:'<svg class="ic" viewBox="0 0 84 84"><g class="arrowg"><path d="M42 72V20" stroke="#e8251a" stroke-width="8" stroke-linecap="round"/><path d="M28 30l14-16 14 16" fill="#e8251a"/></g><path d="M22 72h22l8 6H22z" fill="currentColor"/><rect x="6" y="78" width="72" height="4" fill="currentColor" opacity=".35"/></svg>',
+ hand:'<svg class="ic" viewBox="0 0 84 84"><path d="M8 30h26M4 42h30M10 54h24" stroke="#2f8bff" stroke-width="4" stroke-linecap="round" class="hot"/><rect x="40" y="26" width="34" height="32" rx="10" fill="currentColor"/><path d="M46 34h22M46 42h22M46 50h22" stroke="var(--card)" stroke-width="2"/></svg>',
+ knee:'<svg class="ic" viewBox="0 0 84 84"><path d="M20 12l26 34-10 30" stroke="currentColor" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" fill="none"/><circle cx="46" cy="46" r="7" fill="#ffd60a" stroke="#000" stroke-width="2"/><path d="M34 30a18 18 0 0 1 22 4" stroke="#e8251a" stroke-width="3" fill="none"/></svg>'};
+const rate=(v,a,b,low)=>low?(v<=a?3:v<=b?2:1):(v>=a?3:v>=b?2:1);
+const RT={3:'よくできた',2:'ふつう',1:'がんばろう'};
+function card(ic,t,v,u,r,cm,tr,extra){return `<div class="rc">${IC[ic]}<div><h4>${t}${r?`<span class="badge b${r}">${RT[r]}</span>`:''}</h4><div class="v">${v}<small>${u}</small></div>${r?`<div class="stars">${[1,2,3].map(i=>`<i class="${i<=r?'on'+r:''}"></i>`).join('')}</div>`:''}<div class="cm">${cm}</div>${tr?`<div>${tr}</div>`:''}${extra||''}</div></div>`}
+function scaleBar(me,max,marks,label){const x=v=>Math.min(100,Math.max(0,v/max*100));return `<div class="scale"><div class="ln"></div>${marks.map(([v,n])=>`<div class="mk" style="left:${x(v)}%"><b></b><span>${n}</span></div>`).join('')}<div class="mk me" style="left:${x(me)}%"><b></b><span>${label}</span></div></div>`}
 function renderResult(){
   const R=resA,S=R.scores,p=prevRec(),ps=p?p.s:{};
-  $('kpis').innerHTML=[
-    ['重心のぶれ',S.sway.toFixed(1),'cm',trend(S.sway,ps.sway,'low'),'小さいほど安定'],
-    ['左右のひざの差',S.lr.toFixed(0),'°',trend(S.lr,ps.lr,'low'),'小さいほどそろっている'],
-    ['腰の高さ（平均）',S.hip.toFixed(0),'cm',trend(S.hip,ps.hip,kind==='形'?'low':'low'),'低いほど腰が落ちている'],
-    ['床の力の最大 推定',S.grf.toFixed(1),'倍',trend(S.grf,ps.grf,'high'),'体重の何倍か'+(wKg()?'（約'+Math.round(S.grf*wKg()*9.81)+'ニュートン）':'')],
-    ['手の最高速度',S.hand.toFixed(1),'m/秒',trend(S.hand,ps.hand,'high'),'時速'+(S.hand*3.6).toFixed(0)+'キロ'],
-    ['一番深いひざ',S.kneeMin.toFixed(0),'°',trend(S.kneeMin,ps.kneeMin,'low'),'小さいほど深く曲がる']
-  ].map(([a,b,u,t,n])=>`<div class="kpi"><span>${a}</span><b>${b}<small style="font-size:18px">${u}</small></b>${t}<div class="note">${n}</div></div>`).join('');
+  const W=wKg(),kmh=S.hand*3.6;
+  $('kpis').innerHTML=
+    card('sway','ふらつき（重心のぶれ）',S.sway.toFixed(1),'cm',rate(S.sway,3,6,true),S.sway<=3?'体の中心がほとんど動かず、ぴたっと止まれています。':S.sway<=6?'少しゆれています。止める所で、おへそを動かさない意識を。':'大きくゆれています。極めた所で、おへそを止めましょう。',trend(S.sway,ps.sway,'low'))+
+    card('lr','左右のそろい方（ひざの差）',S.lr.toFixed(0),'°',rate(S.lr,10,20,true),'左右で同じ立ち方をする所は、差が小さいほどそろっています。',trend(S.lr,ps.lr,'low'))+
+    card('hip','腰の低さ（平均の高さ）',S.hip.toFixed(0),'cm',null,'腰の線の高さです。一番低い所は'+S.hipMin.toFixed(0)+'cm。前回と比べて、下がっていれば腰が落ちています。',trend(S.hip,ps.hip,'low'))+
+    card('grf','床をふむ力（一番強い時）',S.grf.toFixed(1),'倍',null,'体重の'+S.grf.toFixed(1)+'倍の力で床をふんでいます'+(W?'（約'+Math.round(S.grf*W)+'キロ分）':'')+'。',trend(S.grf,ps.grf,'high'),scaleBar(S.grf,4,[[1.2,'歩く'],[2.5,'走る']],'自分 '+S.grf.toFixed(1)+'倍'))+
+    card('hand','手の速さ（一番速い時）',kmh.toFixed(0),'キロ',null,'時速'+kmh.toFixed(0)+'キロ（秒速'+S.hand.toFixed(1)+'メートル）。',trend(S.hand,ps.hand,'high'),scaleBar(kmh,45,[[5,'歩く'],[18,'自転車'],[35,'車']],'自分 '+kmh.toFixed(0)+'キロ'))+
+    card('knee','ひざの曲げ（一番深い時）',S.kneeMin.toFixed(0),'°',null,'180°がまっすぐ。数字が小さいほど深く曲げています。',trend(S.kneeMin,ps.kneeMin,'low'))+
+    '<p class="note">「よくできた・ふつう・がんばろう」は、このアプリの目安です。</p>';
   // 筋肉
   const M=R.mus,mxp=a=>Math.max(...a),refs={knee:2.5,hip:3,ank:2};
   const rows=[['右ひざ（太もも）',M.kneeR,'knee'],['左ひざ（太もも）',M.kneeL,'knee'],['右の股関節（お尻）',M.hipR,'hip'],['左の股関節（お尻）',M.hipL,'hip'],['右足首（ふくらはぎ）',M.ankR,'ank'],['左足首（ふくらはぎ）',M.ankL,'ank']];
-  $('musc').innerHTML=rows.map(([n,a,k])=>{const pct=Math.round(mxp(a)/refs[k]*100),w=Math.min(100,pct);return `<div class="r"><span>${n}</span><div class="t"><i style="width:${w}%;background:${pct>90?'#e8251a':pct>60?'#ff9f0a':'#30a46c'}"></i></div><b>${pct}%</b></div>`}).join('')+'<p class="note">いちばん強く力を出した瞬間の値です。</p>';
+  const pc=rows.map(([n,a,k])=>Math.round(mxp(a)/refs[k]*100)),col=v=>v>90?'#e8251a':v>60?'#ff9f0a':'#30a46c';
+  $('musc').innerHTML=rows.map(([n,a,k],i)=>`<div class="r" style="grid-template-columns:1fr 3.2em"><span>${n}</span><b style="color:${col(pc[i])}">${pc[i]}%</b><div class="t" style="grid-column:1/3"><i style="width:${Math.min(100,pc[i])}%;background:${col(pc[i])}"></i></div></div>`).join('')+'<p class="note">赤いほど強く使った所です。いちばん強く力を出した瞬間の値です。</p>';
+  const part=(d,i)=>`<path d="${d}" fill="${col(pc[i])}" class="${pc[i]>90?'hot':''}" opacity=".9"/>`;
+  $('bodyMap').innerHTML=`<g fill="currentColor" opacity=".18"><circle cx="75" cy="22" r="16"/><rect x="52" y="40" width="46" height="80" rx="16"/><rect x="34" y="44" width="16" height="74" rx="8"/><rect x="100" y="44" width="16" height="74" rx="8"/><rect x="54" y="118" width="20" height="170" rx="9"/><rect x="76" y="118" width="20" height="170" rx="9"/></g>`+
+   part('M77 116h18a6 6 0 0 1 6 6v8H77z',2)+part('M55 116h18v14H49v-8a6 6 0 0 1 6-6z',3)+
+   part('M77 134h18v62a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6z',0)+part('M55 134h18v62a6 6 0 0 1-6 6h-6a6 6 0 0 1-6-6z',1)+
+   part('M78 214h16v50a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z',4)+part('M56 214h16v50a6 6 0 0 1-6 6h-4a6 6 0 0 1-6-6z',5)+
+   '<text x="75" y="298" font-size="11" fill="currentColor" text-anchor="middle" opacity=".7">後ろから見た体</text><text x="14" y="296" font-size="12" fill="currentColor" text-anchor="middle">左</text><text x="136" y="296" font-size="12" fill="currentColor" text-anchor="middle">右</text>';
   const q=R.visAvg,ok=R.okRate;
   $('qual').innerHTML=`体が見えていた割合：<b>${Math.round(ok*100)}％</b>／読み取りの自信：<b>${Math.round(q*100)}％</b><br>`+(ok<.8||q<.6?'<span class="dn">体が隠れている場面が多いので、数字はあまり当てになりません。全身が入るように撮り直すと正確になります。</span>':'<span class="up">しっかり読み取れています。</span>')+'<br><span class="note">床の力と筋肉の負担は、スマホが動かず、横から撮った動画でいちばん正確になります。</span>';
 }
