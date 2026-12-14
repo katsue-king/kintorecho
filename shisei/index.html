@@ -3,284 +3,700 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>空手の姿勢チェック</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@400;700&display=swap" rel="stylesheet">
+<title>姿勢チェック</title>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#8f1222"><link rel="icon" href="../icon-192.png">
+<meta name="claude:search" content="スマホで撮った動画から体の骨格を読み取り、関節の角度・重心・床から受ける力・筋肉の負担の目安を出す動作分析の道具です。お手本の動画と重ねて比べたり、練習ごとの伸びを記録したりできます。動画は端末の中だけで分析され、どこにも送られません。空手の形・組手、スクワット・腕立てのフォーム点検に使います。">
 <style>
-/* VOICE: 道場の先生が横でひと言くれる、きびきびした声
-   IDEA: 道場の白い壁に貼る「稽古の記録札」
-   PICTURE: 撮った動画そのものに関節の線が重なる大きな画面
-   COLOUR and TYPE: 道着の白・墨の黒・赤帯の赤。題字はデラゴシック、本文は禅角ゴシック
-   LAYOUT: 上に種目の札、まん中に動画、下に点検結果の札 */
-:root{color-scheme:light dark;--bg:light-dark(#f7f5f0,#141312);--card:light-dark(#fff,#1e1d1b);--ink:light-dark(#1a1917,#f1eee8);--sub:light-dark(#6b665e,#a9a397);--line:light-dark(#e2ddd3,#34312c);--red:#c8102e;--ok:light-dark(#1d6b3a,#5fc489);--warn:light-dark(#a35a00,#f0a53c)}
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f8,#121518);--card:light-dark(#fff,#1c2126);--ink:light-dark(#111,#f2f2f2);--sub:light-dark(#555,#aab);--line:light-dark(#d8dde2,#2e353c);--acc:#e8251a;--a2:light-dark(#0b6bcb,#5eaaff);--ok:light-dark(#1a7f37,#4cc36a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",sans-serif;overflow-x:clip}
-.wrap{max-width:760px;margin:0 auto;padding:18px max(4vw,14px) 60px}
-h1{font:400 clamp(28px,7vw,42px)/1.1 "Dela Gothic One",sans-serif;margin:6px 0 4px;text-wrap:balance}
-h1 b{color:var(--red);font-weight:400}
-.lead{color:var(--sub);margin:0 0 16px;font-size:15px}
-.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:12px}
-.tabs button{min-height:52px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:700 16px "Zen Kaku Gothic New",sans-serif;cursor:pointer}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.tabs button:focus-visible,.btn:focus-visible{outline:3px solid var(--red);outline-offset:2px}
-.hint{background:var(--card);border-left:5px solid var(--red);padding:10px 14px;border-radius:0 10px 10px 0;margin-bottom:12px;font-size:15px}
-.stage{position:relative;background:#111;border-radius:14px;overflow:hidden;aspect-ratio:3/4;display:grid;place-items:center}
-.stage video,.stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-.empty{color:#bbb;text-align:center;padding:20px;font-size:15px;z-index:1}
-.empty strong{display:block;font:400 24px "Dela Gothic One",sans-serif;color:#fff;margin-bottom:6px}
-.live{position:absolute;left:8px;top:8px;z-index:2;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 16px)}
-.live span{background:rgba(0,0,0,.65);color:#fff;padding:3px 9px;border-radius:20px;font-size:14px;white-space:nowrap}
-.live span b{color:#ffcf4a}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.btn{flex:1 1 150px;min-height:52px;border:0;border-radius:10px;font:700 16px "Zen Kaku Gothic New",sans-serif;cursor:pointer;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;padding:6px 10px}
-.btn.sec{background:var(--card);color:var(--ink);border:2px solid var(--line)}
-.btn input{display:none}
-.status{font-size:14px;color:var(--sub);min-height:22px}
-.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin:4px 0 0}.bar i{display:block;height:100%;width:0;background:var(--red);transition:width .2s}
-.res{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
-.res h2{font:400 22px "Dela Gothic One",sans-serif;margin:0 0 10px}
-.big{font:400 clamp(44px,12vw,64px)/1 "Dela Gothic One",sans-serif;color:var(--red)}
-.big small{font-size:18px;color:var(--sub);margin-left:4px}
-.items{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:8px}
-.items li{padding:10px 12px;border-radius:10px;background:var(--bg);font-size:15px}
-.items li.ok{border-left:5px solid var(--ok)}.items li.ng{border-left:5px solid var(--warn)}
-.items li b{display:block;font-size:16px}
-.meter{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;gap:8px;align-items:center;font-size:14px;margin:6px 0}
-.meter div{height:12px;background:var(--line);border-radius:6px;overflow:hidden}.meter div i{display:block;height:100%;background:var(--ink)}
-.meter span:last-child{text-align:right;font-variant-numeric:tabular-nums}
-.refbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;font-size:15px}
-.refbox select{font:16px "Zen Kaku Gothic New",sans-serif;min-height:44px;padding:0 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
-#refInfo{font-size:14px;color:var(--sub)}#refInfo b{color:var(--ok)}
-.back{display:inline-flex;align-items:center;min-height:44px;color:var(--red);font-weight:700;text-decoration:none}
-.note{font-size:13px;color:var(--sub);margin-top:16px}
-@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.2;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+.wrap{max-width:900px;margin:0 auto;padding:0 14px 60px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:72px;border:0;border-radius:16px;background:var(--acc);color:#fff;font-size:22px;font-weight:700}
+.big.sub{background:var(--a2)}
+.big.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+.big:disabled{opacity:.45}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+.chip{min-height:56px;border-radius:14px;border:2px solid var(--line);background:var(--card);font-size:20px;font-weight:700;padding:6px 14px}
+.chip[aria-pressed=true]{border-color:var(--acc);background:var(--acc);color:#fff}
+.note{color:var(--sub);font-size:15px}
+.tag{display:inline-block;font-size:14px;border-radius:8px;padding:1px 8px;background:light-dark(#fff1d6,#4a3a12);color:light-dark(#7a4b00,#ffd27a);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+:focus-visible{outline:3px solid var(--a2);outline-offset:2px}
 </style>
 </head>
 <body>
+<style>
+header{background:#8f1222;color:#fff;padding:18px 14px 16px}
+header .in{max-width:900px;margin:0 auto;display:flex;align-items:center;gap:14px}
+header h1{font-size:32px;font-weight:800}
+header p{margin:2px 0 0;color:#c9d0d6;font-size:15px}
+.steps{display:flex;gap:6px;max-width:900px;margin:12px auto 0}
+.steps span{flex:1;text-align:center;font-size:15px;font-weight:700;padding:6px 2px;border-radius:10px;background:rgba(0,0,0,.3);color:#e9c9cd}
+.steps span.on{background:#fff;color:#8f1222}
+.back{display:inline-block;color:#fff;font-weight:700;text-decoration:none;margin:0 0 8px;font-size:17px;min-height:44px;line-height:44px}
+</style>
+<header>
+  <div style="max-width:900px;margin:0 auto"><a href="../" class="back">← 筋トレ帳にもどる</a></div>
+  <div class="in">
+    <svg width="54" height="54" viewBox="0 0 54 54" aria-hidden="true"><circle cx="27" cy="9" r="6" fill="#e8251a"/><path d="M27 15v18M27 20l-12 6M27 20l13-8M27 33l-9 15M27 33l11 14" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none"/><circle cx="27" cy="27" r="3.5" fill="#ffd27a"/></svg>
+    <div><h1>姿勢チェック</h1><p>動画はこのスマホの中だけで分析します。どこにも送りません。</p></div>
+  </div>
+  <div class="steps"><span id="st1" class="on">① 動画</span><span id="st2">② 分析</span><span id="st3">③ 結果</span></div>
+</header>
+
 <div class="wrap">
-<a href="../" class="back">← 筋トレ帳にもどる</a>
-<h1>空手の<b>姿勢</b>チェック</h1>
-<p class="lead">スマホで撮った動画を入れると、関節を点と線で読み取って、形・組手・筋トレの姿勢を点検します。</p>
 
-<div class="tabs" role="group" aria-label="種目">
-<button id="t-kata" aria-pressed="true">形</button>
-<button id="t-kumite" aria-pressed="false">組手</button>
-<button id="t-squat" aria-pressed="false">スクワット</button>
-<button id="t-push" aria-pressed="false">腕立て</button>
+<!-- ① 選ぶ -->
+<section id="pSel">
+<style>
+#people{margin-top:10px}
+.who input{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:6px 10px;font-size:20px}
+.who label{font-size:15px;color:var(--sub)}
+.filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+#vidName,#refName{font-size:15px;color:var(--sub);margin:6px 2px 0;overflow-wrap:anywhere}
+</style>
+<div class="card">
+  <h2 style="font-size:22px">だれの動き？</h2>
+  <div id="people" class="row"></div>
+  <div class="row who" style="margin-top:12px">
+    <div><label for="pH">身長（cm）</label><input id="pH" type="number" inputmode="decimal" placeholder="例 150"></div>
+    <div><label for="pW">体重（kg）</label><input id="pW" type="number" inputmode="decimal" placeholder="例 40"></div>
+  </div>
+  <p class="note">身長と体重を入れると、床の力を「ニュートン」でも出します。入れなくても「体重の何倍」で出します。</p>
+  <div class="row" style="margin-top:6px">
+    <button class="chip" id="kindKata" aria-pressed="true">形</button>
+    <button class="chip" id="kindKumi" aria-pressed="false">組手</button>
+    <button class="chip" id="kindSq" aria-pressed="false">スクワット</button>
+    <button class="chip" id="kindPu" aria-pressed="false">腕立て</button>
+  </div>
+  <p id="hint" class="note" style="font-size:16px;margin-bottom:0"></p>
+  <div id="kataBox" style="margin-top:12px">
+    <label for="kataSel" style="font-size:15px;color:var(--sub)">比べる形</label>
+    <select id="kataSel" style="width:100%;min-height:56px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:6px 10px;font-size:20px;font-weight:700">
+      <option>チャタンヤラクーサンクー</option><option>ニーパイポー</option><option>バッサイダイ</option><option>平安五段</option><option>セイエンチン</option>
+    </select>
+    <p id="refInfo" style="margin:6px 2px;font-size:16px"></p>
+  </div>
 </div>
-<div class="hint" id="hint"></div>
+<div class="card">
+  <label class="big filebtn">📹 動画をえらぶ・撮る<input id="fVid" type="file" accept="video/*"></label>
+  <p id="vidName">スマホは動かさず、全身が入るように横から撮ると正確になります。</p>
+  <label class="big sub filebtn" style="margin-top:12px" id="refLbl">お手本の動画（なくてもOK）<input id="fRef" type="file" accept="video/*"></label>
+  <p id="refName">先生や選手の同じ動きの動画を入れると、重ねて比べます。形のお手本はこのスマホに覚えるので、次からは入れなくて大丈夫です。</p>
+  <div class="row" id="refTools" style="margin-top:4px">
+    <label class="chip filebtn" style="display:flex;align-items:center;justify-content:center;font-size:16px">お手本ファイルを読み込む<input id="fJson" type="file" accept=".json,application/json"></label>
+    <button class="chip" id="shareBtn" style="font-size:16px" hidden>このお手本を家族に配る</button>
+  </div>
+  <button class="big" id="goBtn" style="margin-top:16px;background:#1a7f37" disabled>分析スタート</button>
+</div>
+<div class="card" id="histCard">
+  <h2 style="font-size:22px">これまでの記録</h2>
+  <div id="histArea"></div>
+</div>
+</section>
 
-<div class="stage">
-<div class="empty" id="empty"><strong>動画を入れてください</strong>頭から足先まで全身が入るように撮ると、よく読み取れます</div>
-<video id="v" playsinline muted></video>
-<canvas id="c"></canvas>
-<div class="live" id="live"></div>
+<!-- ② 分析中 -->
+<section id="pRun" hidden>
+<style>
+.bar{height:28px;border-radius:14px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .2s}
+#runCv{width:100%;max-height:52vh;object-fit:contain;background:#000;border-radius:12px;display:block}
+</style>
+<div class="card">
+  <h2 id="runT" style="font-size:24px">準備しています…</h2>
+  <p id="runS" class="note">初めてのときは分析の部品を読み込むので少し待ちます（約16メガ）。</p>
+  <div class="bar"><i id="runBar"></i></div>
+  <canvas id="runCv" width="640" height="360" style="margin-top:12px"></canvas>
+  <button class="big ghost" id="stopBtn" style="margin-top:12px">やめる</button>
 </div>
-<div class="bar"><i id="prog"></i></div>
+</section>
 
-<div class="row">
-<label class="btn" id="pickLbl">動画を撮る・選ぶ<input type="file" id="pick" accept="video/*"></label>
-<label class="btn sec" id="refLbl">お手本の動画を入れる<input type="file" id="ref" accept="video/*"></label>
+<!-- ③ 結果 -->
+<section id="pRes" hidden>
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;scroll-snap-type:x mandatory;margin:14px 0 0;padding-bottom:4px}
+.tabs button{flex:none;scroll-snap-align:start;min-height:52px;padding:6px 16px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700;font-size:18px}
+.tabs button[aria-selected=true]{background:#16191c;color:#fff;border-color:#16191c}
+.stage{position:relative;background:#000;border-radius:14px;overflow:hidden}
+.stage video,.stage canvas{display:block;width:100%}
+.stage canvas.ov{position:absolute;inset:0;height:100%;pointer-events:none}
+.ctrl{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}
+.ctrl button{min-height:52px;min-width:64px;border-radius:12px;border:2px solid var(--line);background:var(--card);font-weight:700}
+.ctrl button[aria-pressed=true]{background:var(--a2);color:#fff;border-color:var(--a2)}
+.ctrl input[type=range]{flex:1 1 200px;height:44px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi b{display:block;font-size:34px;line-height:1.1}
+.kpi span{font-size:15px;color:var(--sub)}
+.kpi em{font-style:normal;font-size:14px;font-weight:700}
+.up{color:var(--ok)}.dn{color:var(--acc)}
+.live{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-top:10px}
+.live div{background:var(--bg);border-radius:12px;padding:8px 10px}
+.live b{font-size:26px;display:block;line-height:1.1}
+.live span{font-size:14px;color:var(--sub)}
+.chart{width:100%;height:170px;display:block}
+.musc{display:grid;gap:8px}
+.musc .r{display:grid;grid-template-columns:7.5em 1fr 3.5em;gap:8px;align-items:center;font-size:16px}
+.musc .t{height:22px;background:var(--line);border-radius:11px;overflow:hidden}
+.musc .t i{display:block;height:100%;border-radius:11px}
+.diffs li{margin:8px 0;font-size:19px}
+.cv3{width:100%;height:340px;display:block;background:light-dark(#eef1f4,#0d1013);border-radius:14px;touch-action:none}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair canvas{height:260px}
+.legend{font-size:15px;color:var(--sub)}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:center}
+</style>
+<div class="tabs" role="tablist" id="tabs">
+  <button role="tab" data-t="tMove" aria-selected="true">動き</button>
+  <button role="tab" data-t="t3d" aria-selected="false">立体</button>
+  <button role="tab" data-t="tNum" aria-selected="false">数字</button>
+  <button role="tab" data-t="tCmp" aria-selected="false">お手本比べ</button>
+  <button role="tab" data-t="tHist" aria-selected="false">伸び</button>
 </div>
-<div class="refbox" id="refBox">
-<label for="kataSel">比べる形</label>
-<select id="kataSel">
-<option>チャタンヤラクーサンクー</option><option>ニーパイポー</option><option>バッサイダイ</option><option>平安五段</option><option>セイエンチン</option>
-</select>
-<span id="refInfo"></span>
-<button class="btn sec" id="share" type="button" style="display:none">このお手本を家族に配る（ファイルに保存）</button>
-</div>
-<div class="status" id="st">読み取りの準備をしています…</div>
 
-<div id="out"></div>
-<p class="note">動画はこのスマホの中だけで読み取り、どこにも送りません。点数は目安です。最後は先生の目で確かめてください。</p>
+<div id="tMove" class="tp">
+  <div class="card">
+    <div class="stage"><video id="vA" playsinline muted></video><canvas id="ovA" class="ov"></canvas></div>
+    <div class="ctrl">
+      <button id="play">▶</button>
+      <button class="spd" data-s="0.25">1/4</button><button class="spd" data-s="0.5" aria-pressed="true">1/2</button><button class="spd" data-s="1">ふつう</button>
+      <input id="seek" type="range" min="0" max="1000" value="0" aria-label="場所">
+    </div>
+    <div class="live" id="liveA"></div>
+    <p class="note">黄色の点が重心です。赤い線が右半身、青い線が左半身です。</p>
+  </div>
+</div>
+
+<div id="t3d" class="tp" hidden>
+  <div class="card">
+    <canvas id="cv3" class="cv3"></canvas>
+    <div class="ctrl">
+      <button id="play3">▶</button>
+      <button class="vw" data-v="side">横</button><button class="vw" data-v="front">前</button><button class="vw" data-v="top">上</button>
+      <input id="seek3" type="range" min="0" max="1000" value="0" aria-label="場所">
+    </div>
+    <p class="note">指でなぞると回せます。黄色の点が重心、床の黄色い線が重心の通り道、赤い矢印が床から受ける力（推定）です。</p>
+  </div>
+</div>
+
+<div id="tNum" class="tp" hidden>
+  <div class="card" id="tenken"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="card"><h3>ひざの角度 <span class="legend">赤＝右・青＝左（180°がまっすぐ）</span></h3><svg class="chart" id="chKnee"></svg></div>
+  <div class="card"><h3>腰の高さ（cm）</h3><svg class="chart" id="chHip"></svg></div>
+  <div class="card"><h3>重心のぶれ（cm） <span class="legend">赤＝前後・青＝左右</span></h3><svg class="chart" id="chCom"></svg></div>
+  <div class="card"><h3>床から受ける力 <span class="tag">推定</span> <span class="legend">体重の何倍か</span></h3><svg class="chart" id="chGrf"></svg>
+    <p class="note">重心の上下の動き（加速）から計算した力です。体全体で受ける力の合計で、足ごとの力は分けて測れません。</p></div>
+  <div class="card"><h3>手の速さ（m/秒） <span class="legend">赤＝右手・青＝左手</span></h3><svg class="chart" id="chHand"></svg></div>
+  <div class="card"><h3>筋肉の負担 <span class="tag">推定・目安</span></h3>
+    <div class="musc" id="musc"></div>
+    <details><summary>どうやって出しているか</summary>
+    <p class="note">床から受ける力（推定）を、重心の位置から左右の足に分け、ひざ・股関節・足首からその力の線までの距離をかけて「関節を動かすのに必要な力の強さ」を出しています。筋肉の電気を測る機械ではないので、筋肉ひとつずつの値ではなく、関節まわりの筋肉の負担の目安です。100％は、ふつうの大人がしっかり力を出したときのおおよその強さです。</p></details>
+  </div>
+  <div class="card"><h3>分析の確かさ</h3><p id="qual"></p></div>
+</div>
+
+<div id="tCmp" class="tp" hidden>
+  <div class="card" id="cmpNone"><p>お手本の動画を入れると、ここで重ねて比べられます。</p>
+    <label class="big sub filebtn">お手本の動画をえらぶ<input id="fRef2" type="file" accept="video/*"></label></div>
+  <div id="cmpBox" hidden>
+    <div class="kpis" id="cmpK"></div>
+    <div class="card"><h3>ここが違う（大きい順）</h3><ol class="diffs" id="diffs"></ol></div>
+    <div class="card">
+      <div class="pair"><canvas id="cvA" class="cv3"></canvas><canvas id="cvB" class="cv3"></canvas></div>
+      <div class="ctrl"><button id="playC">▶</button><button id="ovl" aria-pressed="false">重ねる</button><input id="seekC" type="range" min="0" max="1000" value="0" aria-label="場所"></div>
+      <p class="legend">左＝自分（赤・青）、右＝お手本（緑）。同じタイミングに合わせて動きます。</p>
+    </div>
+    <div class="card"><h3>タイミングごとのずれ（度）</h3><svg class="chart" id="chDiff"></svg></div>
+  </div>
+</div>
+
+<div id="tHist" class="tp" hidden>
+  <div class="card"><h3 id="hTitle">伸び</h3>
+    <div class="row" id="hSel" style="margin:10px 0"></div>
+    <svg class="chart" id="chHist" style="height:200px"></svg>
+    <div id="hList"></div>
+  </div>
+</div>
+
+<button class="big ghost" id="again" style="margin-top:10px">べつの動画を分析する</button>
+</section>
+
+<p class="note" style="margin-top:20px">点数や数字は目安です。最後は先生の目で確かめてください。骨格の読み取りには、端末の中で動く公開の骨格読み取り部品を使っています。数字は動画からの推定なので、撮り方（距離・向き・明るさ）で変わります。同じ撮り方で比べるのが一番正確です。</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
 <script>
 {
 const $=id=>document.getElementById(id);
-const v=$('v'),c=$('c'),g=c.getContext('2d'),st=$('st'),live=$('live'),out=$('out');
-const MODES={
- kata:{hint:'<b>形</b>：正面から全身を撮ります。先にお手本（先生や上手な人）の動画を入れると、動きのずれを点数にします。'},
- kumite:{hint:'<b>組手</b>：正面から全身を撮ります。ガード（手の高さ）と足幅、重心の高さを点検します。'},
- squat:{hint:'<b>スクワット</b>：真横から全身を撮ります。回数・深さ・上体の倒れを点検します。'},
- push:{hint:'<b>腕立て</b>：真横から全身を撮ります。回数・ひじの曲げ・体のまっすぐさを点検します。'}
-};
-let mode='kata',pose=null,ready=false,running=false,target='main',frames=[],refSeq=null;
-const E=(s)=>String(s).replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+const KEY='ugoki_v1';
+let store={people:{},records:[],sel:''};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.people)store=Object.assign(store,s)}catch(e){}
+try{JSON.parse(localStorage.getItem('kt_family')||'[]').forEach(f=>{if(f.n&&!store.people[f.n])store.people[f.n]={h:'',w:''}})}catch(e){}
+if(!store.people[store.sel])store.sel=Object.keys(store.people)[0]||'';
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CMP0=$('cmpNone').innerHTML;
+let kind='形',mode='kata',fileA=null,fileB=null,resA=null,resB=null,cmp=null,stopFlag=false;
 
-// お手本は形の名前ごとにこのスマホに保存する
-const KEYS=['lk','rk','le','re','ls','rs','lh','rh'];
-const SLUG={'チャタンヤラクーサンクー':'a1','ニーパイポー':'a2','バッサイダイ':'a3','平安五段':'a4','セイエンチン':'a5'};
-const toSeq=o=>o.d.map(r=>{const f={t:r[0]};KEYS.forEach((k,i)=>f[k]=r[i+1]);return f;});
-let shared=false;
-async function loadRef(){
- const nm=$('kataSel').value;shared=false;
- try{const s=localStorage.getItem('otehon:'+nm);refSeq=s?toSeq(JSON.parse(s)):null;}catch(e){refSeq=null;}
- if(!refSeq&&SLUG[nm]){try{const r=await fetch('214fd4da5b53/'+SLUG[nm]+'.json',{cache:'no-cache'});if(r.ok){refSeq=toSeq(await r.json());shared=true;}}catch(e){}}
- if($('kataSel').value!==nm)return;
- showRefInfo();
+/* ---------- 人 ---------- */
+function drawPeople(){
+  const names=Object.keys(store.people);
+  $('people').innerHTML=names.map(n=>`<button class="chip" data-n="${esc(n)}" aria-pressed="${n===store.sel}">${esc(n)}</button>`).join('')+'<button class="chip" id="addP">＋ 名前</button>';
+  const p=store.people[store.sel]||{};$('pH').value=p.h||'';$('pW').value=p.w||'';
+  if(!names.length&&!$('newN'))setTimeout(showAdd);
 }
-function showRefInfo(){
- $('refInfo').innerHTML=refSeq?(shared?`<b>みんなのお手本あり</b>（${refSeq.length}こま）`:`<b>保存済みのお手本あり</b>（${refSeq.length}こま）`):'まだお手本がありません';
- $('share').style.display=refSeq&&!shared?'':'none';
-}
-$('share').addEventListener('click',()=>{
- try{const nm=$('kataSel').value;const d=localStorage.getItem('otehon:'+nm);if(!d)return;
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d],{type:'application/json'}));a.download='お手本-'+nm+'.json';document.body.appendChild(a);a.click();a.remove();
-  st.textContent='「お手本-'+nm+'.json」を保存しました。このファイルをクロードのチャットに送ると、家族みんなのスマホに入ります。';}catch(e){st.textContent='保存できませんでした。';}
+$('people').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.id==='addP'){showAdd();return}
+  store.sel=b.dataset.n;save();drawPeople();drawHistSel();
 });
-function saveRef(){
- try{localStorage.setItem('otehon:'+$('kataSel').value,JSON.stringify({d:refSeq.map(f=>[Math.round(f.t*10)/10,...KEYS.map(k=>Math.round(f[k]))])}));return true;}catch(e){return false;}
+function showAdd(){
+  const box=document.createElement('div');box.className='row who';box.style.marginTop='10px';
+  box.innerHTML='<div style="flex:3"><input id="newN" placeholder="名前" aria-label="名前"></div><button class="chip" id="newOk" style="flex:1">追加</button>';
+  $('people').after(box);$('newN').focus();
+  $('newOk').onclick=()=>{const n=$('newN').value.trim();if(n){store.people[n]=store.people[n]||{h:'',w:''};store.sel=n;save()}box.remove();drawPeople();drawHistSel()};
 }
-$('kataSel').addEventListener('change',()=>{try{localStorage.setItem('otehon:last',$('kataSel').value)}catch(e){}loadRef();if(frames.length&&!running&&mode==='kata')report();});
-try{const l=localStorage.getItem('otehon:last');if(l)$('kataSel').value=l;}catch(e){}
-loadRef();
-function setMode(m){mode=m;for(const k of Object.keys(MODES))$('t-'+k).setAttribute('aria-pressed',k===m);$('hint').innerHTML=MODES[m].hint;$('refLbl').style.display=m==='kata'?'':'none';$('refBox').style.display=m==='kata'?'':'none';out.innerHTML='';if(frames.length&&!running)report();}
-for(const k of Object.keys(MODES))$('t-'+k).addEventListener('click',()=>setMode(k));
-setMode('kata');
+['pH','pW'].forEach(id=>$(id).addEventListener('change',()=>{const p=store.people[store.sel];if(!p)return;p.h=$('pH').value;p.w=$('pW').value;save()}));
+const kinds={kindKata:['形','kata','<b>形</b>：正面か横から全身を撮ります。お手本があると、ずれを点数にします。'],kindKumi:['組手','kumite','<b>組手</b>：正面から全身を撮ります。ガード・足幅・重心の上下と、突きの速さを見ます。'],kindSq:['スクワット','squat','<b>スクワット</b>：真横から全身を撮ります。回数・深さ・上体の倒れを見ます。'],kindPu:['腕立て','push','<b>腕立て</b>：真横から全身を撮ります。回数・ひじの曲げ・体のまっすぐさを見ます。']};
+function setKind(id){[kind,mode]=kinds[id];Object.keys(kinds).forEach(k=>$(k).setAttribute('aria-pressed',k===id));$('hint').innerHTML=kinds[id][2];const k=mode==='kata';$('kataBox').hidden=!k;$('refTools').hidden=!k;try{localStorage.setItem('ugoki_kind',id)}catch(e){}if(k)loadRef()}
+Object.keys(kinds).forEach(id=>$(id).onclick=()=>setKind(id));
+$('fVid').onchange=e=>{fileA=e.target.files[0]||null;$('vidName').textContent=fileA?('えらんだ動画：'+fileA.name):'';$('goBtn').disabled=!fileA};
+$('fRef').onchange=e=>{fileB=e.target.files[0]||null;$('refName').textContent=fileB?('お手本：'+fileB.name):''};
 
-// 角度（ひざ・ひじ等）を求める。横と縦の比をそろえて計算
-let AR=1;
-function ang(a,b,c2){const x1=(a.x-b.x)*AR,y1=a.y-b.y,x2=(c2.x-b.x)*AR,y2=c2.y-b.y;const d=Math.hypot(x1,y1)*Math.hypot(x2,y2);if(!d)return 180;return Math.acos(Math.max(-1,Math.min(1,(x1*x2+y1*y2)/d)))*180/Math.PI;}
-function feats(L){
- const k=i=>L[i];
- return{
-  lk:ang(k(23),k(25),k(27)),rk:ang(k(24),k(26),k(28)),
-  le:ang(k(11),k(13),k(15)),re:ang(k(12),k(14),k(16)),
-  ls:ang(k(13),k(11),k(23)),rs:ang(k(14),k(12),k(24)),
-  lh:ang(k(11),k(23),k(25)),rh:ang(k(12),k(24),k(26)),
-  body:Math.min(ang(k(11),k(23),k(27)),ang(k(12),k(24),k(28))),
-  lean:Math.abs(Math.atan2(((k(11).x+k(12).x)/2-(k(23).x+k(24).x)/2)*AR,(k(23).y+k(24).y)/2-(k(11).y+k(12).y)/2)*180/Math.PI),
-  guard:(k(15).y<k(11).y+0.06&&k(16).y<k(12).y+0.06)?1:0,
-  stance:Math.abs(k(27).x-k(28).x)/Math.max(0.01,Math.abs(k(11).x-k(12).x)),
-  hipY:(k(23).y+k(24).y)/2,
-  vis:Math.min(k(25).visibility,k(26).visibility,k(11).visibility,k(12).visibility)
- };
+/* ---------- 形ごとのお手本（このスマホに覚える） ---------- */
+const SLUG={'チャタンヤラクーサンクー':'a1','ニーパイポー':'a2','バッサイダイ':'a3','平安五段':'a4','セイエンチン':'a5'};
+let savedRef=null,legacyRef=null,refRaw=null;
+const r3=x=>Math.round(x*1000)/1000;
+function packRef(R){return JSON.stringify({v:2,fps:R.fps,W:R.meta.W,H:R.meta.H,f:R.frames.map(f=>f.gap?[r3(f.t)]:[r3(f.t),f.lm.map(p=>p.map(r3)),f.w.map(p=>p.map(r3))])})}
+function unpackRef(o){const frames=o.f.map(a=>a.length>1?{t:a[0],lm:a[1],w:a[2]}:{t:a[0],lm:null,w:null});return compute(frames,{fps:o.fps,W:o.W,H:o.H,dur:frames.length/o.fps})}
+async function loadRef(){
+  const nm=$('kataSel').value;savedRef=null;legacyRef=null;refRaw=null;
+  try{refRaw=localStorage.getItem('otehon2:'+nm);if(refRaw)savedRef=unpackRef(JSON.parse(refRaw))}catch(e){savedRef=null}
+  if(!savedRef){try{const s=localStorage.getItem('otehon:'+nm);if(s)legacyRef=JSON.parse(s).d}catch(e){}
+    if(!legacyRef&&SLUG[nm]){try{const r=await fetch('214fd4da5b53/'+SLUG[nm]+'.json',{cache:'no-cache'});if(r.ok)legacyRef=(await r.json()).d}catch(e){}}}
+  if($('kataSel').value!==nm)return;
+  $('refInfo').innerHTML=savedRef?'<b class="up">✔ このお手本を覚えています</b>（立体で重ねて比べられます）':legacyRef?'<b>前のお手本があります</b>（角度だけで比べます。お手本の動画を入れ直すと立体で比べられます）':'まだお手本がありません。お手本の動画を入れてください。';
+  $('shareBtn').hidden=!savedRef;
 }
-const NAMES={lk:'左ひざ',rk:'右ひざ',le:'左ひじ',re:'右ひじ',ls:'左肩（腕の上げ）',rs:'右肩（腕の上げ）',lh:'左の股関節',rh:'右の股関節'};
-const LINKS=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+$('kataSel').onchange=()=>{try{localStorage.setItem('otehon:last',$('kataSel').value)}catch(e){}loadRef()};
+try{const l=localStorage.getItem('otehon:last');if(l)$('kataSel').value=l}catch(e){}
+function storeRef(R){try{const s=packRef(R);localStorage.setItem('otehon2:'+$('kataSel').value,s);refRaw=s;return true}catch(e){return false}}
+$('shareBtn').onclick=()=>{if(!refRaw)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([refRaw],{type:'application/json'}));a.download='お手本-'+$('kataSel').value+'.json';document.body.appendChild(a);a.click();a.remove();$('refName').textContent='「お手本-'+$('kataSel').value+'.json」を保存しました。このファイルを家族にラインで送り、家族のスマホで「お手本ファイルを読み込む」から入れてください。'};
+$('fJson').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const t=await f.text();const o=JSON.parse(t);if(o.v!==2)throw 0;unpackRef(o);const m=f.name.match(/お手本-(.+)\.json/);if(m&&SLUG[m[1]])$('kataSel').value=m[1];localStorage.setItem('otehon2:'+$('kataSel').value,t);await loadRef();$('refName').textContent='「'+$('kataSel').value+'」のお手本を入れました。'}catch(err){$('refName').textContent='このファイルは読み込めませんでした。'}};
 
-function draw(L){
- c.width=c.clientWidth*devicePixelRatio;c.height=c.clientHeight*devicePixelRatio;
- g.clearRect(0,0,c.width,c.height);if(!L)return;
- const vw=v.videoWidth,vh=v.videoHeight,s=Math.min(c.width/vw,c.height/vh),ox=(c.width-vw*s)/2,oy=(c.height-vh*s)/2;
- const P=p=>[ox+p.x*vw*s,oy+p.y*vh*s];
- g.lineWidth=4*devicePixelRatio;g.strokeStyle='#fff';g.lineCap='round';
- for(const[a,b]of LINKS){if(L[a].visibility<.4||L[b].visibility<.4)continue;const[x1,y1]=P(L[a]),[x2,y2]=P(L[b]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
- for(const i of[0,11,12,13,14,15,16,23,24,25,26,27,28]){if(L[i].visibility<.4)continue;const[x,y]=P(L[i]);g.fillStyle=i>=23?'#c8102e':'#2f8cff';g.beginPath();g.arc(x,y,6*devicePixelRatio,0,7);g.fill();}
+/* ---------- 骨格読み取り ---------- */
+let pose=null,poseCb=null;
+function getPose(){
+  if(pose)return Promise.resolve(pose);
+  if(typeof Pose==='undefined')return Promise.reject(new Error('分析の部品が読み込めませんでした'));
+  pose=new Pose({locateFile:f=>'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/'+f});
+  pose.setOptions({modelComplexity:1,smoothLandmarks:true,enableSegmentation:false,minDetectionConfidence:0.5,minTrackingConfidence:0.5});
+  pose.onResults(r=>{if(poseCb)poseCb(r)});
+  return pose.initialize().then(()=>pose);
 }
-function showLive(f){
- if(!f){live.innerHTML='';return;}
- const r=x=>Math.round(x);let a=[];
- if(mode==='squat')a=[['ひざ',r((f.lk+f.rk)/2)+'°'],['上体の倒れ',r(f.lean)+'°']];
- else if(mode==='push')a=[['ひじ',r((f.le+f.re)/2)+'°'],['体の線',r(f.body)+'°']];
- else if(mode==='kumite')a=[['ガード',f.guard?'上がっている':'下がっている'],['足幅',f.stance.toFixed(1)+'倍']];
- else a=[['左ひざ',r(f.lk)+'°'],['右ひざ',r(f.rk)+'°']];
- live.innerHTML=a.map(([k,x])=>`<span>${k} <b>${x}</b></span>`).join('');
+const sendFrame=img=>new Promise(res=>{poseCb=res;pose.send({image:img})});
+function seekTo(v,t){return new Promise(res=>{const on=()=>{v.removeEventListener('seeked',on);res()};v.addEventListener('seeked',on);v.currentTime=t})}
+function loadVideo(file){
+  return new Promise((res,rej)=>{
+    const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='auto';v.src=URL.createObjectURL(file);
+    v.onloadeddata=()=>res(v);v.onerror=()=>rej(new Error('この動画は読み込めませんでした'));
+  });
+}
+async function analyze(file,label){
+  const v=await loadVideo(file);
+  const dur=Math.min(v.duration||0,90),fps=dur<=20?30:dur<=45?20:12,n=Math.max(2,Math.floor(dur*fps));
+  const W=v.videoWidth,H=v.videoHeight,cv=$('runCv'),cx=cv.getContext('2d');
+  cv.width=Math.min(640,W);cv.height=Math.round(cv.width*H/W);
+  await getPose();
+  pose.reset&&pose.reset();
+  const frames=[];
+  for(let i=0;i<n;i++){
+    if(stopFlag)throw new Error('stop');
+    const t=i/fps;await seekTo(v,t);
+    const r=await sendFrame(v);
+    frames.push(r.poseLandmarks&&r.poseWorldLandmarks?{t,lm:r.poseLandmarks.map(p=>[p.x,p.y,p.z,p.visibility||0]),w:r.poseWorldLandmarks.map(p=>[p.x,p.y,p.z])}:{t,lm:null,w:null});
+    if(i%2===0){cx.drawImage(v,0,0,cv.width,cv.height);if(r.poseLandmarks)drawSkel2D(cx,r.poseLandmarks.map(p=>[p.x,p.y]),cv.width,cv.height,null)}
+    $('runBar').style.width=((i+1)/n*100).toFixed(1)+'%';
+    $('runT').textContent=label+'を分析中… '+Math.round((i+1)/n*100)+'％';
+  }
+  return compute(frames,{fps,W,H,url:v.src,dur});
 }
 
-function onResults(res){
- const L=res.poseLandmarks;draw(L);
- if(!L){showLive(null);return;}
- const f=feats(L);f.t=v.currentTime;showLive(f);
- if(running&&f.vis>.3)frames.push(f);
+/* ---------- 計算 ---------- */
+const L={nose:0,lEar:7,rEar:8,lSh:11,rSh:12,lEl:13,rEl:14,lWr:15,rWr:16,lHip:23,rHip:24,lKn:25,rKn:26,lAn:27,rAn:28,lHe:29,rHe:30,lFt:31,rFt:32};
+const BONES=[[11,12,0],[11,23,0],[12,24,0],[23,24,0],[11,13,1],[13,15,1],[12,14,2],[14,16,2],[23,25,1],[25,27,1],[27,29,1],[29,31,1],[27,31,1],[24,26,2],[26,28,2],[28,30,2],[30,32,2],[28,32,2]];
+const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
+const mid=(a,b)=>mul(add(a,b),.5),len=a=>Math.hypot(a[0],a[1],a[2]),lerp=(a,b,k)=>add(a,mul(sub(b,a),k));
+const ang=(a,b,c)=>{const u=sub(a,b),w=sub(c,b),d=(u[0]*w[0]+u[1]*w[1]+u[2]*w[2])/(len(u)*len(w)||1);return Math.acos(Math.max(-1,Math.min(1,d)))*180/Math.PI};
+function comOf(w){
+  const sh=mid(w[11],w[12]),hp=mid(w[23],w[24]),head=mid(w[7],w[8]);
+  const segs=[[head,.081],[lerp(sh,hp,.5),.497]];
+  for(const [s,e,wr,h,k,a,he,ft] of [[11,13,15,23,25,27,29,31],[12,14,16,24,26,28,30,32]]){
+    segs.push([lerp(w[s],w[e],.436),.028],[lerp(w[e],w[wr],.43),.016],[w[wr],.006],[lerp(w[h],w[k],.433),.1],[lerp(w[k],w[a],.433),.0465],[mid(w[he],w[ft]),.0145]);
+  }
+  let c=[0,0,0];for(const [p,m] of segs)c=add(c,mul(p,m));return c;
+}
+function smooth(arr,sig){
+  if(sig<=0)return arr.slice();const r=Math.ceil(sig*3),k=[];for(let i=-r;i<=r;i++)k.push(Math.exp(-i*i/(2*sig*sig)));
+  return arr.map((_,i)=>{let s=0,ws=0;for(let j=-r;j<=r;j++){const v=arr[i+j];if(v==null||isNaN(v))continue;s+=v*k[j+r];ws+=k[j+r]}return ws?s/ws:arr[i]});
+}
+const deriv=(a,dt)=>a.map((_,i)=>{const p=a[Math.max(0,i-1)],q=a[Math.min(a.length-1,i+1)];return (q-p)/(((Math.min(a.length-1,i+1))-(Math.max(0,i-1)))*dt||1)});
+function fillGaps(frames){
+  const ok=frames.map(f=>!!f.w);const idx=ok.map((o,i)=>o?i:-1).filter(i=>i>=0);
+  if(!idx.length)return 0;
+  frames.forEach((f,i)=>{if(f.w)return;let a=idx.filter(j=>j<i).pop(),b=idx.find(j=>j>i);if(a==null)a=b;if(b==null)b=a;const k=a===b?0:(i-a)/(b-a);
+    f.lm=frames[a].lm.map((p,m)=>{const q=frames[b].lm[m];return [p[0]+(q[0]-p[0])*k,p[1]+(q[1]-p[1])*k,p[2]+(q[2]-p[2])*k,0]});
+    f.w=frames[a].w.map((p,m)=>lerp(p,frames[b].w[m],k));f.gap=true});
+  return idx.length/frames.length;
+}
+function compute(frames,meta){
+  const okRate=fillGaps(frames);
+  if(!okRate)throw new Error('人の体が見つかりませんでした。全身が映るように撮り直してください。');
+  const {fps,W,H}=meta,dt=1/fps,N=frames.length;
+  // 画面の1画素＝何メートルか（体の長さから）
+  const ratios=[];
+  for(const f of frames){if(f.gap)continue;let mw=0,mp=0;for(const [a,b] of [[11,23],[12,24],[23,25],[24,26],[25,27],[26,28],[11,12],[23,24]]){mw+=len(sub(f.w[a],f.w[b]));mp+=Math.hypot((f.lm[a][0]-f.lm[b][0])*W,(f.lm[a][1]-f.lm[b][1])*H)}if(mp>0)ratios.push(mw/mp)}
+  ratios.sort((a,b)=>a-b);const mpp=ratios[Math.floor(ratios.length/2)]||0.003;
+  const P=frames.map(f=>{
+    const hpPx=[(f.lm[23][0]+f.lm[24][0])/2*W*mpp,(f.lm[23][1]+f.lm[24][1])/2*H*mpp,0];
+    const hw=mid(f.w[23],f.w[24]);
+    const g=f.w.map(p=>{const o=sub(p,hw);return [hpPx[0]+o[0],hpPx[1]+o[1],o[2]]}); // 全体の位置（m、下向き正）
+    return g;
+  });
+  const comW=frames.map(f=>comOf(f.w));
+  const comG=P.map((g,i)=>{const hw=mid(frames[i].w[23],frames[i].w[24]);const o=sub(comW[i],hw);return [g[23][0]/2+g[24][0]/2+o[0],g[23][1]/2+g[24][1]/2+o[1],o[2]]});
+  // 床の高さ：一番下の足の位置
+  const lowFoot=P.map(g=>Math.max(g[29][1],g[30][1],g[31][1],g[32][1]));
+  const floorY=[...lowFoot].sort((a,b)=>a-b)[Math.floor(N*.9)];
+  const sf=sec=>sec*fps,s=x=>smooth(x,sf(.04));
+  const ang3=(a,b,c)=>s(frames.map(f=>ang(f.w[a],f.w[b],f.w[c])));
+  const kneeR=ang3(24,26,28),kneeL=ang3(23,25,27),hipR=ang3(12,24,26),hipL=ang3(11,23,25),elR=ang3(12,14,16),elL=ang3(11,13,15),shR=ang3(24,12,14),shL=ang3(23,11,13);
+  const trunk=s(frames.map(f=>{const v=sub(mid(f.w[11],f.w[12]),mid(f.w[23],f.w[24]));return Math.acos(Math.min(1,-v[1]/(len(v)||1)))*180/Math.PI}));
+  const hipH=s(P.map((g,i)=>(floorY-(g[23][1]+g[24][1])/2)*100));
+  // 重心
+  const cy=smooth(comG.map(c=>-c[1]),sf(.05)),cx=smooth(comG.map(c=>c[0]),sf(.05)),cz=smooth(comG.map(c=>c[2]),sf(.05));
+  const ay=smooth(deriv(smooth(deriv(cy,dt),sf(.03)),dt),sf(.03)),ax=smooth(deriv(smooth(deriv(cx,dt),sf(.03)),dt),sf(.03));
+  const g0=9.81,grf=ay.map(a=>Math.max(0,1+a/g0)),grfx=ax.map(a=>a/g0);
+  const mx=cx.reduce((a,b)=>a+b,0)/N,mz=cz.reduce((a,b)=>a+b,0)/N;
+  const swayX=cx.map(v=>(v-mx)*100),swayZ=cz.map(v=>(v-mz)*100);
+  // 手の速さ
+  const spd=j=>{const x=smooth(P.map(g=>g[j][0]),sf(.03)),y=smooth(P.map(g=>g[j][1]),sf(.03)),z=smooth(P.map(g=>g[j][2]),sf(.03));return smooth(x.map((_,i)=>{const a=Math.max(0,i-1),b=Math.min(N-1,i+1);return Math.hypot(x[b]-x[a],y[b]-y[a],z[b]-z[a])/((b-a)*dt||1)}),sf(.03))};
+  const handR=spd(16),handL=spd(15);
+  // 関節の負担（推定）
+  const mus={kneeR:[],kneeL:[],hipR:[],hipL:[],ankR:[],ankL:[]};
+  P.forEach((g,i)=>{
+    const c=[cx[i],-cy[i],cz[i]];
+    const cop=[mid(g[30],g[32]),mid(g[29],g[31])]; // 右足・左足の踏む点
+    const onR=Math.max(g[30][1],g[32][1])>floorY-.05,onL=Math.max(g[29][1],g[31][1])>floorY-.05;
+    const hd=(p,q)=>Math.hypot(p[0]-q[0],p[2]-q[2]);
+    let wR=0,wL=0;
+    if(onR&&onL){const dR=hd(c,cop[0]),dL=hd(c,cop[1]);wR=dL/((dR+dL)||1);wL=1-wR}else if(onR)wR=1;else if(onL)wL=1;
+    const F=grf[i]*g0; // 体重1kgあたりのN
+    mus.kneeR.push(F*wR*hd(g[26],cop[0]));mus.kneeL.push(F*wL*hd(g[25],cop[1]));
+    mus.hipR.push(F*wR*hd(g[24],cop[0]));mus.hipL.push(F*wL*hd(g[23],cop[1]));
+    mus.ankR.push(F*wR*hd(g[28],cop[0]));mus.ankL.push(F*wL*hd(g[27],cop[1]));
+  });
+  for(const k in mus)mus[k]=smooth(mus[k],sf(.04));
+  const vis=frames.filter(f=>!f.gap).map(f=>{const ids=[11,12,23,24,25,26,27,28];return ids.reduce((a,j)=>a+f.lm[j][3],0)/ids.length});
+  const visAvg=vis.length?vis.reduce((a,b)=>a+b,0)/vis.length:0;
+  const sd=a=>{const m=a.reduce((x,y)=>x+y,0)/a.length;return Math.sqrt(a.reduce((x,y)=>x+(y-m)**2,0)/a.length)};
+  const avg=a=>a.reduce((x,y)=>x+y,0)/a.length,max=a=>Math.max(...a);
+  const scores={
+    sway:Math.hypot(sd(swayX),sd(swayZ)),
+    lr:avg(kneeR.map((v,i)=>Math.abs(v-kneeL[i]))),
+    hip:avg(hipH),hipMin:Math.min(...hipH),
+    grf:max(grf),hand:Math.max(max(handR),max(handL)),
+    kneeMin:Math.min(Math.min(...kneeR),Math.min(...kneeL))
+  };
+  return {frames,P,meta,fps,N,dt,mpp,floorY,okRate,visAvg,comG:comG.map((c,i)=>[cx[i],-cy[i],cz[i]]),kneeR,kneeL,hipR,hipL,elR,elL,shR,shL,trunk,hipH,swayX,swayZ,grf,grfx,handR,handL,mus,scores,
+    feat:i=>[kneeR[i],kneeL[i],hipR[i],hipL[i],elR[i],elL[i],shR[i],shL[i],trunk[i]]};
 }
 
-function init(){
- if(typeof Pose==='undefined'){st.textContent='読み取りの部品が読み込めませんでした。電波のよい所でページを開き直してください。';return;}
- pose=new Pose({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/${f}`});
- pose.setOptions({modelComplexity:1,smoothLandmarks:true,minDetectionConfidence:.5,minTrackingConfidence:.5});
- pose.onResults(onResults);
- pose.initialize().then(()=>{ready=true;st.textContent='準備ができました。動画を入れてください。';}).catch(()=>{st.textContent='読み取りの部品が読み込めませんでした。開き直してください。';});
+/* ---------- お手本比べ（時間合わせ） ---------- */
+const FN=['右ひざ','左ひざ','右の股関節','左の股関節','右ひじ','左ひじ','右肩（わきの開き）','左肩（わきの開き）','上半身の傾き'];
+const SWAP=[1,0,3,2,5,4,7,6,8];
+function dtw(A,B,mirror){
+  const n=A.N,m=B.N,band=Math.max(Math.abs(n-m)+10,Math.round(Math.max(n,m)*.25));
+  const fa=[...Array(n)].map((_,i)=>A.feat(i)),fb=[...Array(m)].map((_,j)=>{const f=B.feat(j);return mirror?SWAP.map(k=>f[k]):f});
+  const INF=1e18,D=new Float64Array((n+1)*(m+1)).fill(INF);D[0]=0;const ix=(i,j)=>i*(m+1)+j;
+  const cost=(i,j)=>{let s=0;for(let k=0;k<9;k++)s+=Math.abs(fa[i][k]-fb[j][k]);return s/9};
+  for(let i=1;i<=n;i++){const jc=Math.round(i*m/n);for(let j=Math.max(1,jc-band);j<=Math.min(m,jc+band);j++){D[ix(i,j)]=cost(i-1,j-1)+Math.min(D[ix(i-1,j)],D[ix(i,j-1)],D[ix(i-1,j-1)])}}
+  let i=n,j=m;const path=[];
+  while(i>0&&j>0){path.push([i-1,j-1]);const a=D[ix(i-1,j-1)],b=D[ix(i-1,j)],c=D[ix(i,j-1)];if(a<=b&&a<=c){i--;j--}else if(b<c)i--;else j--}
+  path.reverse();
+  const map=new Array(n).fill(0);path.forEach(([a,b])=>map[a]=b);
+  const per=new Array(9).fill(0),sg=new Array(9).fill(0),curve=new Array(n).fill(0);
+  path.forEach(([a,b])=>{let s=0;for(let k=0;k<9;k++){const d=fa[a][k]-fb[b][k];per[k]+=Math.abs(d);sg[k]+=d;s+=Math.abs(d)}curve[a]=s/9});
+  const L=path.length;
+  return {map,per:per.map(v=>v/L),sg:sg.map(v=>v/L),curve,mean:per.reduce((x,y)=>x+y,0)/9/L,mirror};
 }
-init();
-
-async function analyze(file,which){
- if(!ready){st.textContent='まだ準備中です。少し待ってからもう一度入れてください。';return;}
- target=which;frames=[];running=false;out.innerHTML='';
- v.src=URL.createObjectURL(file);$('empty').style.display='none';
- await new Promise(r=>v.onloadeddata=r);
- AR=v.videoWidth/v.videoHeight;
- st.textContent=which==='ref'?'お手本を読み取り中…':'読み取り中…（最後まで再生すると結果が出ます）';
- v.playbackRate=v.duration>60?1:.5;running=true;
- try{await v.play();}catch(e){st.textContent='再生できませんでした。画面をタップしてからもう一度入れてください。';running=false;return;}
- const loop=async()=>{
-  if(!running)return;
-  if(!v.paused&&!v.ended){await pose.send({image:v});$('prog').style.width=(v.currentTime/v.duration*100)+'%';}
-  if(v.ended){running=false;$('prog').style.width='100%';finish();return;}
-  requestAnimationFrame(loop);
- };loop();
+/* 前の形式のお手本（画面の上の角度だけ） */
+function ang2(a,b,c,AR){const x1=(a[0]-b[0])*AR,y1=a[1]-b[1],x2=(c[0]-b[0])*AR,y2=c[1]-b[1];const d=Math.hypot(x1,y1)*Math.hypot(x2,y2);return d?Math.acos(Math.max(-1,Math.min(1,(x1*x2+y1*y2)/d)))*180/Math.PI:180}
+function f2(lm,AR){const k=i=>lm[i],a=(x,y,z)=>ang2(k(x),k(y),k(z),AR);return{lk:a(23,25,27),rk:a(24,26,28),le:a(11,13,15),re:a(12,14,16),ls:a(13,11,23),rs:a(14,12,24),lh:a(11,23,25),rh:a(12,24,26),body:Math.min(a(11,23,27),a(12,24,28)),
+  lean:Math.abs(Math.atan2(((k(11)[0]+k(12)[0])/2-(k(23)[0]+k(24)[0])/2)*AR,(k(23)[1]+k(24)[1])/2-(k(11)[1]+k(12)[1])/2)*180/Math.PI),guard:(k(15)[1]<k(11)[1]+.06&&k(16)[1]<k(12)[1]+.06)?1:0,
+  stance:Math.abs(k(27)[0]-k(28)[0])/Math.max(.01,Math.abs(k(11)[0]-k(12)[0])),hipY:(k(23)[1]+k(24)[1])/2}}
+const LK=['lk','rk','le','re','ls','rs','lh','rh'],LN={lk:'左ひざ',rk:'右ひざ',le:'左ひじ',re:'右ひじ',ls:'左肩（腕の上げ）',rs:'右肩（腕の上げ）',lh:'左の股関節',rh:'右の股関節'};
+function legacyCompare(A,d){
+  const AR=A.meta.W/A.meta.H,fa=A.frames.map(f=>{const x=f2(f.lm,AR);return LK.map(k=>x[k])}),fb=d.map(r=>r.slice(1,9));
+  const n=fa.length,m=fb.length,INF=1e18,D=new Float64Array((n+1)*(m+1)).fill(INF);D[0]=0;const ix=(i,j)=>i*(m+1)+j;
+  for(let i=1;i<=n;i++)for(let j=1;j<=m;j++){let c=0;for(let k=0;k<8;k++)c+=Math.abs(fa[i-1][k]-fb[j-1][k]);D[ix(i,j)]=c/8+Math.min(D[ix(i-1,j)],D[ix(i,j-1)],D[ix(i-1,j-1)])}
+  let i=n,j=m;const per=new Array(8).fill(0);let L=0;
+  while(i>0&&j>0){for(let k=0;k<8;k++)per[k]+=Math.abs(fa[i-1][k]-fb[j-1][k]);L++;const a=D[ix(i-1,j-1)],b=D[ix(i-1,j)],c=D[ix(i,j-1)];if(a<=b&&a<=c){i--;j--}else if(b<c)i--;else j--}
+  const pr=per.map(v=>v/L),mean=pr.reduce((x,y)=>x+y,0)/8;
+  return {score:Math.max(0,Math.min(100,Math.round(100-mean*2.2))),mean,top:pr.map((v,k)=>[v,LN[LK[k]]]).sort((a,b)=>b[0]-a[0]).slice(0,3)};
 }
-$('pick').addEventListener('change',e=>{const f=e.target.files[0];if(f)analyze(f,'main');e.target.value='';});
-$('ref').addEventListener('change',e=>{const f=e.target.files[0];if(f)analyze(f,'ref');e.target.value='';});
+function compare(A,B){const a=dtw(A,B,false),b=dtw(A,B,true);const r=a.mean<=b.mean?a:b;r.score=Math.max(0,Math.min(100,Math.round(100-r.mean*2.2)));return r}
 
+/* ---------- 描く ---------- */
+function drawSkel2D(cx,pts,w,h,com,col){
+  cx.lineWidth=Math.max(3,w/160);cx.lineCap='round';
+  for(const [a,b,s] of BONES){cx.strokeStyle=col||(s===2?'#ff3b30':s===1?'#2f8bff':'#fff');cx.beginPath();cx.moveTo(pts[a][0]*w,pts[a][1]*h);cx.lineTo(pts[b][0]*w,pts[b][1]*h);cx.stroke()}
+  cx.fillStyle='#fff';for(const i of [0,11,12,13,14,15,16,23,24,25,26,27,28])if(pts[i]){cx.beginPath();cx.arc(pts[i][0]*w,pts[i][1]*h,cx.lineWidth*.9,0,7);cx.fill()}
+  if(com){cx.fillStyle='#ffd60a';cx.strokeStyle='#000';cx.lineWidth=2;cx.beginPath();cx.arc(com[0]*w,com[1]*h,Math.max(7,w/70),0,7);cx.fill();cx.stroke()}
+}
+function svgLine(svg,series,opt={}){
+  const w=svg.clientWidth||600,h=svg.clientHeight||170,pl=40,pb=22,pt=8;
+  const all=series.flatMap(s=>s.d).filter(v=>isFinite(v));
+  let lo=opt.lo!=null?opt.lo:Math.min(...all),hi=opt.hi!=null?opt.hi:Math.max(...all);if(hi-lo<1e-6){hi+=1;lo-=1}
+  const pad=(hi-lo)*.08;if(opt.lo==null)lo-=pad;if(opt.hi==null)hi+=pad;
+  const n=Math.max(...series.map(s=>s.d.length));
+  const X=i=>pl+(w-pl-6)*i/Math.max(1,n-1),Y=v=>pt+(h-pt-pb)*(1-(v-lo)/(hi-lo));
+  const ticks=[lo,(lo+hi)/2,hi];
+  let o=ticks.map(t=>`<line x1="${pl}" x2="${w-6}" y1="${Y(t)}" y2="${Y(t)}" stroke="currentColor" opacity=".15"/><text x="${pl-4}" y="${Y(t)+5}" text-anchor="end" font-size="13" fill="currentColor" opacity=".7">${(+t).toFixed(Math.abs(hi-lo)<5?1:0)}</text>`).join('');
+  if(opt.ref!=null)o+=`<line x1="${pl}" x2="${w-6}" y1="${Y(opt.ref)}" y2="${Y(opt.ref)}" stroke="#ffb000" stroke-dasharray="5 4"/>`;
+  o+=series.map(s=>`<polyline fill="none" stroke="${s.c}" stroke-width="2.5" points="${s.d.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ')}"/>`).join('');
+  if(opt.secs)o+=`<text x="${w-6}" y="${h-4}" text-anchor="end" font-size="13" fill="currentColor" opacity=".7">${opt.secs.toFixed(1)}秒</text><text x="${pl}" y="${h-4}" font-size="13" fill="currentColor" opacity=".7">0秒</text>`;
+  o+=`<line class="cur" x1="${pl}" x2="${pl}" y1="${pt}" y2="${h-pb}" stroke="#ffd60a" stroke-width="2"/>`;
+  svg.innerHTML=o;svg._X=X;svg._n=n;
+}
+function setCursor(i){document.querySelectorAll('#tNum svg.chart').forEach(svg=>{const c=svg.querySelector('.cur');if(c&&svg._X){const x=svg._X(Math.min(i,svg._n-1));c.setAttribute('x1',x);c.setAttribute('x2',x)}})}
+
+/* 3D */
+const view={yaw:-Math.PI/2,pitch:.18};
+function proj(p,cw,ch,sc,cen,yaw,pitch){
+  const x=p[0]-cen[0],y=p[1]-cen[1],z=p[2]-cen[2];
+  const c=Math.cos(yaw),s=Math.sin(yaw),X=x*c-z*s,Z=x*s+z*c;
+  const cp=Math.cos(pitch),sp=Math.sin(pitch),Y=y*cp-Z*sp;
+  return [cw/2+X*sc,ch*.55+Y*sc];
+}
+function draw3D(cv,R,i,opt={}){
+  const dpr=window.devicePixelRatio||1,cw=cv.clientWidth,ch=cv.clientHeight;
+  if(cv.width!==Math.round(cw*dpr)){cv.width=Math.round(cw*dpr);cv.height=Math.round(ch*dpr)}
+  const cx=cv.getContext('2d');cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,cw,ch);
+  const g=R.P[i],cen=[R.comG[0][0],R.floorY-0.9,R.comG[0][2]];
+  const sc=Math.min(cw,ch)/2.3,yaw=view.yaw,pitch=view.pitch,pr=p=>proj(p,cw,ch,sc,cen,yaw,pitch);
+  // 床
+  cx.strokeStyle='rgba(128,128,128,.35)';cx.lineWidth=1;
+  for(let k=-2;k<=2;k++){let a=pr([cen[0]+k*.5,R.floorY,cen[2]-1]),b=pr([cen[0]+k*.5,R.floorY,cen[2]+1]);cx.beginPath();cx.moveTo(...a);cx.lineTo(...b);cx.stroke();a=pr([cen[0]-1,R.floorY,cen[2]+k*.5]);b=pr([cen[0]+1,R.floorY,cen[2]+k*.5]);cx.beginPath();cx.moveTo(...a);cx.lineTo(...b);cx.stroke()}
+  // 重心の通り道
+  if(!opt.noPath){cx.strokeStyle='rgba(255,200,0,.8)';cx.lineWidth=2;cx.beginPath();R.comG.forEach((c,k)=>{const p=pr([c[0],R.floorY,c[2]]);k?cx.lineTo(...p):cx.moveTo(...p)});cx.stroke()}
+  const drawBody=(G,colR,colL,colC,shift)=>{
+    const T=p=>shift?add(p,shift):p;
+    cx.lineCap='round';cx.lineWidth=5;
+    for(const [a,b,s] of BONES){cx.strokeStyle=s===2?colR:s===1?colL:colC;const A=pr(T(G[a])),B=pr(T(G[b]));cx.beginPath();cx.moveTo(...A);cx.lineTo(...B);cx.stroke()}
+    const hd=pr(T(mid(G[7],G[8])));cx.fillStyle=colC;cx.beginPath();cx.arc(hd[0],hd[1],sc*.08,0,7);cx.fill();
+  };
+  if(opt.other){const O=opt.other,j=opt.oi,shift=sub(mid(g[23],g[24]),mid(O.P[j][23],O.P[j][24]));shift[1]=R.floorY-O.floorY;
+    const hx=mid(O.P[j][23],O.P[j][24])[0],G2=opt.mirror?O.P[j].map(p=>[2*hx-p[0],p[1],p[2]]):O.P[j];drawBody(G2,'rgba(40,180,90,.75)','rgba(40,180,90,.75)','rgba(40,180,90,.75)',shift)}
+  if(!opt.hideSelf){const c=opt.green?'#28b45a':null;drawBody(g,c||'#ff3b30',c||'#2f8bff',c||(document.documentElement.dataset.theme==='dark'||matchMedia('(prefers-color-scheme: dark)').matches&&document.documentElement.dataset.theme!=='light'?'#ddd':'#333'))}
+  // 重心と力
+  const c=R.comG[i],cp=pr(c),fl=pr([c[0],R.floorY,c[2]]);
+  cx.setLineDash([4,4]);cx.strokeStyle='rgba(255,200,0,.9)';cx.lineWidth=2;cx.beginPath();cx.moveTo(...cp);cx.lineTo(...fl);cx.stroke();cx.setLineDash([]);
+  cx.fillStyle='#ffd60a';cx.strokeStyle='#000';cx.lineWidth=2;cx.beginPath();cx.arc(cp[0],cp[1],8,0,7);cx.fill();cx.stroke();
+  if(!opt.noForce){const f=R.grf[i],fx=R.grfx[i]||0,top=pr([c[0]+fx*.35,R.floorY-f*.35,c[2]]);
+    cx.strokeStyle='#e8251a';cx.lineWidth=5;cx.beginPath();cx.moveTo(...fl);cx.lineTo(...top);cx.stroke();
+    const an=Math.atan2(top[1]-fl[1],top[0]-fl[0]);cx.fillStyle='#e8251a';cx.beginPath();cx.moveTo(...top);cx.lineTo(top[0]-14*Math.cos(an-.4),top[1]-14*Math.sin(an-.4));cx.lineTo(top[0]-14*Math.cos(an+.4),top[1]-14*Math.sin(an+.4));cx.fill();
+    cx.font='bold 15px sans-serif';cx.fillText('体重の'+f.toFixed(1)+'倍',top[0]+8,top[1])}
+}
+const SWAP_LM=[0,4,5,6,1,2,3,8,7,10,9,12,11,14,13,16,15,18,17,20,19,22,21,24,23,26,25,28,27,30,29,32,31];
+function dragRotate(cv,redraw){
+  let d=null;cv.addEventListener('pointerdown',e=>{d=[e.clientX,e.clientY,view.yaw,view.pitch];cv.setPointerCapture(e.pointerId)});
+  cv.addEventListener('pointermove',e=>{if(!d)return;view.yaw=d[2]+(e.clientX-d[0])/120;view.pitch=Math.max(-1.4,Math.min(1.4,d[3]+(e.clientY-d[1])/160));redraw()});
+  cv.addEventListener('pointerup',()=>d=null);cv.addEventListener('pointercancel',()=>d=null);
+}
+
+/* ---------- 結果の表示 ---------- */
+let cur=0,timer=null,speed=.5;
+function idxAt(t){return Math.max(0,Math.min(resA.N-1,Math.round(t*resA.fps)))}
+function showFrame(i,from){
+  cur=i;const R=resA;
+  // 動画の上
+  const v=$('vA'),ov=$('ovA');
+  if(ov.width!==v.videoWidth&&v.videoWidth){ov.width=v.videoWidth;ov.height=v.videoHeight}
+  const cx=ov.getContext('2d');cx.clearRect(0,0,ov.width,ov.height);
+  const f=R.frames[i];
+  if(f&&f.lm){const W=R.meta.W,H=R.meta.H,c=R.comG[i];drawSkel2D(cx,f.lm,ov.width,ov.height,[c[0]/R.mpp/W,(c[1])/R.mpp/H],null)}
+  $('liveA').innerHTML=[
+    ['右ひざ',R.kneeR[i].toFixed(0)+'°'],['左ひざ',R.kneeL[i].toFixed(0)+'°'],['腰の高さ',R.hipH[i].toFixed(0)+'cm'],
+    ['床の力 推定','体重の'+R.grf[i].toFixed(1)+'倍'],['右手の速さ',R.handR[i].toFixed(1)+'m/秒'],['左手の速さ',R.handL[i].toFixed(1)+'m/秒']
+  ].map(([a,b])=>`<div><span>${a}</span><b>${b}</b></div>`).join('');
+  if(from!=='seek')$('seek').value=Math.round(i/(R.N-1)*1000);
+  if(from!=='seek3')$('seek3').value=Math.round(i/(R.N-1)*1000);
+  if(!$('t3d').hidden)draw3D($('cv3'),R,i);
+  setCursor(i);
+}
+function drawCmp(i){
+  if(!cmp)return;const j=cmp.map[i];
+  if($('ovl').getAttribute('aria-pressed')==='true'){draw3D($('cvA'),resA,i,{other:resB,oi:j,mirror:cmp.mirror,noPath:true});const c=$('cvB').getContext('2d');c.clearRect(0,0,$('cvB').width,$('cvB').height)}
+  else{draw3D($('cvA'),resA,i,{noPath:true,noForce:true});draw3D($('cvB'),resB,j,{noPath:true,noForce:true,green:true})}
+  $('seekC').value=Math.round(i/(resA.N-1)*1000);
+  const c=$('chDiff').querySelector('.cur');if(c&&$('chDiff')._X){const x=$('chDiff')._X(i);c.setAttribute('x1',x);c.setAttribute('x2',x)}
+}
+function startPlay(btn,fn){
+  if(timer){clearInterval(timer);timer=null;document.querySelectorAll('#play,#play3,#playC').forEach(b=>b.textContent='▶');$('vA').pause();return}
+  btn.textContent='❚❚';
+  if(btn.id==='play'){const v=$('vA');v.playbackRate=speed;if(v.currentTime>=v.duration-.05)v.currentTime=0;v.play().catch(()=>{});timer=setInterval(()=>{showFrame(idxAt(v.currentTime));if(v.ended){startPlay(btn)}},40);return}
+  timer=setInterval(()=>{let i=cur+1;if(i>=resA.N)i=0;fn(i)},1000/resA.fps/speed);
+}
+$('play').onclick=e=>startPlay(e.currentTarget);
+$('play3').onclick=e=>startPlay(e.currentTarget,i=>showFrame(i));
+$('playC').onclick=e=>startPlay(e.currentTarget,i=>{cur=i;drawCmp(i)});
+document.querySelectorAll('.spd').forEach(b=>b.onclick=()=>{speed=+b.dataset.s;$('vA').playbackRate=speed;document.querySelectorAll('.spd').forEach(x=>x.setAttribute('aria-pressed',x===b))});
+$('seek').oninput=e=>{const i=Math.round(e.target.value/1000*(resA.N-1));$('vA').currentTime=resA.frames[i].t;showFrame(i,'seek')};
+$('seek3').oninput=e=>{showFrame(Math.round(e.target.value/1000*(resA.N-1)),'seek3')};
+$('seekC').oninput=e=>{cur=Math.round(e.target.value/1000*(resA.N-1));drawCmp(cur)};
+$('vA').addEventListener('seeked',()=>{if(!timer)showFrame(idxAt($('vA').currentTime),'v')});
+$('ovl').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('cvB').style.display=b.getAttribute('aria-pressed')==='true'?'none':'';$('cvA').parentElement.style.gridTemplateColumns=b.getAttribute('aria-pressed')==='true'?'1fr':'1fr 1fr';drawCmp(cur)};
+document.querySelectorAll('.vw').forEach(b=>b.onclick=()=>{const v=b.dataset.v;view.yaw=v==='side'?-Math.PI/2:0;view.pitch=v==='top'?1.35:.18;showFrame(cur)});
+dragRotate($('cv3'),()=>showFrame(cur));dragRotate($('cvA'),()=>drawCmp(cur));dragRotate($('cvB'),()=>drawCmp(cur));
+
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+  document.querySelectorAll('.tp').forEach(p=>p.hidden=p.id!==b.dataset.t);
+  if(b.dataset.t==='tNum')drawCharts();if(b.dataset.t==='t3d')showFrame(cur);if(b.dataset.t==='tCmp'&&cmp){drawDiff();drawCmp(cur)}if(b.dataset.t==='tHist')drawHist();
+};
+
+function prevRec(){const rs=store.records.filter(r=>r.name===store.sel&&r.kind===kind);return rs.length>1?rs[rs.length-2]:null}
+function trend(v,p,better){if(p==null)return '';const d=v-p;if(Math.abs(d)<1e-9)return '<em>前回と同じ</em>';const good=better==='low'?d<0:d>0;return `<em class="${good?'up':'dn'}">前回より${d>0?'＋':'−'}${Math.abs(d).toFixed(1)}</em>`}
+function drawCharts(){
+  const R=resA,secs=R.N/R.fps;
+  svgLine($('chKnee'),[{d:R.kneeR,c:'#ff3b30'},{d:R.kneeL,c:'#2f8bff'}],{secs});
+  svgLine($('chHip'),[{d:R.hipH,c:'#e8251a'}],{secs});
+  svgLine($('chCom'),[{d:R.swayX,c:'#ff3b30'},{d:R.swayZ,c:'#2f8bff'}],{secs});
+  svgLine($('chGrf'),[{d:R.grf,c:'#e8251a'}],{secs,lo:0,ref:1});
+  svgLine($('chHand'),[{d:R.handR,c:'#ff3b30'},{d:R.handL,c:'#2f8bff'}],{secs,lo:0});
+  setCursor(cur);
+}
+function tenken(R){
+  const AR=R.meta.W/R.meta.H,F=R.frames.map(f=>Object.assign(f2(f.lm,AR),{t:f.t})),avg=k=>F.reduce((s,f)=>s+f[k],0)/F.length;
+  const li=(ok,t,d)=>`<li style="margin:10px 0;list-style:none"><b class="${ok?'up':'dn'}">${ok?'◎':'△'} ${t}</b><br>${d}</li>`;
+  const reps=(key,down,up)=>{let s='up',n=0,mins=[],c=999;for(const f of F){const a=key(f);c=Math.min(c,a);if(s==='up'&&a<down)s='down';else if(s==='down'&&a>up){n++;mins.push(c);c=999;s='up'}if(s==='up')c=Math.min(999,a)}return{n,mins}};
+  const big=(v,u)=>`<div style="font-size:46px;font-weight:800;line-height:1.1">${v}<small style="font-size:20px">${u}</small></div>`;
+  let h='';
+  if(mode==='squat'){const r=reps(f=>(f.lk+f.rk)/2,115,155),m=r.mins.length?r.mins.reduce((a,b)=>a+b)/r.mins.length:0,lean=Math.max(...F.map(f=>f.lean));R.scores.reps=r.n;
+    h=`<h3>スクワットの点検</h3>${big(r.n,'回')}<ul style="padding:0">`+(r.n?li(m<=100,`深さ（一番曲げたときのひざ ${Math.round(m)}°）`,m<=100?'太ももが床と平行くらいまで下がっています。':'もう少し深くしゃがみましょう。ひざ100°くらいが目安です。'):li(false,'回数が数えられませんでした','真横から全身を撮ると数えやすくなります。'))+li(lean<45,`上体の倒れ（いちばん倒れたとき ${Math.round(lean)}°）`,lean<45?'背すじが保てています。':'上体が前に倒れすぎです。胸を張って、お尻を後ろに引くように。')+'</ul>'}
+  else if(mode==='push'){const r=reps(f=>(f.le+f.re)/2,100,150),m=r.mins.length?r.mins.reduce((a,b)=>a+b)/r.mins.length:0,body=Math.min(...F.map(f=>f.body));R.scores.reps=r.n;
+    h=`<h3>腕立ての点検</h3>${big(r.n,'回')}<ul style="padding:0">`+(r.n?li(m<=90,`ひじの曲げ（平均 ${Math.round(m)}°）`,m<=90?'しっかり下まで下ろせています。':'もう少し深く。ひじ90°くらいまで下ろしましょう。'):li(false,'回数が数えられませんでした','真横から全身を撮ると数えやすくなります。'))+li(body>=160,`体のまっすぐさ（いちばん崩れたとき ${Math.round(body)}°）`,body>=160?'頭からかかとまで一直線です。':'腰が落ちたり上がったりしています。お腹に力を入れて一直線に。')+'</ul>'}
+  else if(mode==='kumite'){const gd=avg('guard')*100,stn=avg('stance'),bob=Math.max(...R.hipH)-Math.min(...R.hipH);
+    h=`<h3>組手の点検</h3>${big(Math.round(gd),'％ ガードが上がっていた')}<ul style="padding:0">`+li(gd>=70,'ガードの高さ',gd>=70?'手が肩の高さに保てています。':'手が下がる時間が多めです。')+li(stn>=1.2&&stn<=2.2,`足幅（肩幅の ${stn.toFixed(1)}倍）`,stn<1.2?'足幅がせまく、押されると崩れやすいです。':stn>2.2?'足幅が広すぎて、出入りが遅くなりがちです。':'動きやすい足幅です。')+li(bob<10,`重心の上下（${bob.toFixed(0)}cm）`,bob<10?'頭の高さが安定しています。':'上下の揺れが大きめです。ひざを軽く曲げて高さをそろえましょう。')+li(R.scores.hand>=4,`突きの一番速い所（秒速${R.scores.hand.toFixed(1)}m）`,'手首の速さです。前回より上がっているかを「伸び」で見ましょう。')+'</ul>'}
+  else{const s=R.scores;h=`<h3>形の点検</h3><ul style="padding:0">`+li(s.sway<6,`重心のぶれ（${s.sway.toFixed(1)}cm）`,s.sway<6?'重心が安定しています。':'重心が大きく動いています。極めた所でぴたっと止まれているか確かめましょう。')+li(s.lr<20,`左右のひざの差（平均${s.lr.toFixed(0)}°）`,'左右で同じ立ち方をする所は、差が小さいほどそろっています。')+li(true,`いちばん低い腰の高さ（${s.hipMin.toFixed(0)}cm）`,'立ち方の低さです。「伸び」で前回と比べられます。')+'</ul>'+(resB||savedRef||legacyRef?'<p class="note">お手本との比べは「お手本比べ」にあります。</p>':'')}
+  $('tenken').innerHTML=h;
+}
+function renderResult(){
+  const R=resA,S=R.scores,p=prevRec(),ps=p?p.s:{};
+  $('kpis').innerHTML=[
+    ['重心のぶれ',S.sway.toFixed(1),'cm',trend(S.sway,ps.sway,'low'),'小さいほど安定'],
+    ['左右のひざの差',S.lr.toFixed(0),'°',trend(S.lr,ps.lr,'low'),'小さいほどそろっている'],
+    ['腰の高さ（平均）',S.hip.toFixed(0),'cm',trend(S.hip,ps.hip,kind==='形'?'low':'low'),'低いほど腰が落ちている'],
+    ['床の力の最大 推定',S.grf.toFixed(1),'倍',trend(S.grf,ps.grf,'high'),'体重の何倍か'+(wKg()?'（約'+Math.round(S.grf*wKg()*9.81)+'ニュートン）':'')],
+    ['手の最高速度',S.hand.toFixed(1),'m/秒',trend(S.hand,ps.hand,'high'),'時速'+(S.hand*3.6).toFixed(0)+'キロ'],
+    ['一番深いひざ',S.kneeMin.toFixed(0),'°',trend(S.kneeMin,ps.kneeMin,'low'),'小さいほど深く曲がる']
+  ].map(([a,b,u,t,n])=>`<div class="kpi"><span>${a}</span><b>${b}<small style="font-size:18px">${u}</small></b>${t}<div class="note">${n}</div></div>`).join('');
+  // 筋肉
+  const M=R.mus,mxp=a=>Math.max(...a),refs={knee:2.5,hip:3,ank:2};
+  const rows=[['右ひざ（太もも）',M.kneeR,'knee'],['左ひざ（太もも）',M.kneeL,'knee'],['右の股関節（お尻）',M.hipR,'hip'],['左の股関節（お尻）',M.hipL,'hip'],['右足首（ふくらはぎ）',M.ankR,'ank'],['左足首（ふくらはぎ）',M.ankL,'ank']];
+  $('musc').innerHTML=rows.map(([n,a,k])=>{const pct=Math.round(mxp(a)/refs[k]*100),w=Math.min(100,pct);return `<div class="r"><span>${n}</span><div class="t"><i style="width:${w}%;background:${pct>90?'#e8251a':pct>60?'#ff9f0a':'#30a46c'}"></i></div><b>${pct}%</b></div>`}).join('')+'<p class="note">いちばん強く力を出した瞬間の値です。</p>';
+  const q=R.visAvg,ok=R.okRate;
+  $('qual').innerHTML=`体が見えていた割合：<b>${Math.round(ok*100)}％</b>／読み取りの自信：<b>${Math.round(q*100)}％</b><br>`+(ok<.8||q<.6?'<span class="dn">体が隠れている場面が多いので、数字はあまり当てになりません。全身が入るように撮り直すと正確になります。</span>':'<span class="up">しっかり読み取れています。</span>')+'<br><span class="note">床の力と筋肉の負担は、スマホが動かず、横から撮った動画でいちばん正確になります。</span>';
+}
+const wKg=()=>+(store.people[store.sel]||{}).w||0;
+function drawDiff(){
+  const secs=resA.N/resA.fps;svgLine($('chDiff'),[{d:cmp.curve,c:'#e8251a'}],{secs,lo:0});
+}
+function renderCmp(){
+  if(!resB&&legacyRef&&mode==='kata'){cmp=null;const L=legacyCompare(resA,legacyRef);resA.scores.match=L.score;$('cmpNone').hidden=false;$('cmpBox').hidden=true;
+    $('cmpNone').innerHTML=`<div class="kpi"><span>お手本との一致度（前のお手本・角度だけ）</span><b>${L.score}<small style="font-size:18px">点</small></b></div><h3 style="margin-top:12px">ずれが大きかった所</h3><ol class="diffs">${L.top.map(([v,n])=>`<li><b>${n}</b>：平均${v.toFixed(0)}°ずれ</li>`).join('')}</ol><p class="note">お手本の動画を入れ直すと、立体で重ねて比べられるようになります。</p><label class="big sub filebtn">お手本の動画をえらぶ<input id="fRef3" type="file" accept="video/*"></label>`;
+    $('fRef3').onchange=onRefVideo;return}
+  if(!$('fRef2')){$('cmpNone').innerHTML=CMP0;$('fRef2').onchange=onRefVideo}
+  if(!resB){$('cmpNone').hidden=false;$('cmpBox').hidden=true;return}
+  cmp=compare(resA,resB);$('cmpNone').hidden=true;$('cmpBox').hidden=false;
+  $('cmpK').innerHTML=`<div class="kpi"><span>お手本との一致度</span><b>${cmp.score}<small style="font-size:18px">点</small></b>${trend(cmp.score,(prevRec()||{s:{}}).s.match,'high')}<div class="note">100点がぴったり同じ</div></div><div class="kpi"><span>平均のずれ</span><b>${cmp.mean.toFixed(0)}<small style="font-size:18px">°</small></b><div class="note">${cmp.mirror?'お手本は左右反対の向きとして比べました':'同じ向きとして比べました'}</div></div>`;
+  const order=cmp.per.map((v,k)=>[v,k]).sort((a,b)=>b[0]-a[0]).slice(0,4);
+  $('diffs').innerHTML=order.map(([v,k])=>{const s=cmp.sg[k];let w;
+    if(k<4)w=s<0?'お手本より深く曲がっている':'お手本より曲がりが浅い';else if(k<6)w=s<0?'お手本より曲げすぎ':'お手本より伸びている';else if(k<8)w=s<0?'お手本よりわきが閉じている':'お手本よりわきが開いている';else w=s>0?'お手本より前に傾いている':'お手本より起きている';
+    return `<li><b>${FN[k]}</b>：${w}（平均${v.toFixed(0)}°ずれ）</li>`}).join('');
+  resA.scores.match=cmp.score;
+}
+
+/* ---------- 記録 ---------- */
+const HK=[['reps','回数'],['sway','重心のぶれ(cm)'],['lr','左右差(°)'],['hip','腰の高さ(cm)'],['grf','床の力(倍)'],['hand','手の速さ(m/秒)'],['match','お手本一致(点)']];
+let hk='sway';
+function drawHistSel(){
+  $('hSel').innerHTML=HK.map(([k,n])=>`<button class="chip" data-k="${k}" aria-pressed="${k===hk}" style="flex:0 1 auto;font-size:16px;min-height:48px">${n}</button>`).join('');
+  drawHist();drawHistHome();
+}
+$('hSel').onclick=e=>{const b=e.target.closest('button');if(!b)return;hk=b.dataset.k;drawHistSel()};
+function drawHist(){
+  const rs=store.records.filter(r=>r.name===store.sel);
+  $('hTitle').textContent=store.sel+'さんの伸び';
+  const pts=rs.filter(r=>r.s[hk]!=null);
+  if(pts.length<2){$('chHist').innerHTML='<text x="10" y="40" font-size="16" fill="currentColor">2回以上分析すると、ここに伸びのグラフが出ます。</text>'}
+  else svgLine($('chHist'),[{d:pts.map(r=>r.s[hk]),c:'#e8251a'}]);
+  $('hList').innerHTML=rs.slice().reverse().slice(0,20).map(r=>`<div style="padding:8px 0;border-top:1px solid var(--line);font-size:16px"><b>${esc(r.d)}</b>　${esc(r.kind)}　ぶれ${r.s.sway.toFixed(1)}cm・左右差${r.s.lr.toFixed(0)}°・腰${r.s.hip.toFixed(0)}cm${r.s.match!=null?'・一致'+r.s.match+'点':''}</div>`).join('');
+}
+function drawHistHome(){
+  const rs=store.records.filter(r=>r.name===store.sel);
+  $('histArea').innerHTML=rs.length?rs.slice(-5).reverse().map(r=>`<div style="padding:6px 0;border-top:1px solid var(--line);font-size:16px"><b>${esc(r.d)}</b> ${esc(r.kind)}　ぶれ${r.s.sway.toFixed(1)}cm${r.s.match!=null?'・一致'+r.s.match+'点':''}</div>`).join(''):'<p class="note">まだ記録はありません。分析すると数字だけを記録します（動画は残しません）。</p>';
+}
+function saveRecord(){
+  const d=new Date(),ds=`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()} ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`;
+  const s={};for(const k of ['sway','lr','hip','grf','hand','kneeMin','match','reps'])if(resA.scores[k]!=null)s[k]=+(+resA.scores[k]).toFixed(2);
+  store.records.push({name:store.sel,kind,d:ds,s});save();
+}
+
+/* ---------- 流れ ---------- */
+function step(n){['pSel','pRun','pRes'].forEach((id,i)=>$(id).hidden=i!==n-1);['st1','st2','st3'].forEach((id,i)=>$(id).classList.toggle('on',i===n-1));scrollTo(0,0)}
+async function run(){
+  stopFlag=false;step(2);$('runBar').style.width='0';
+  try{
+    resA=await analyze(fileA,'あなたの動画');
+    if(fileB){resB=await analyze(fileB,'お手本の動画');if(mode==='kata'){storeRef(resB);await loadRef()}}
+    else resB=mode==='kata'&&savedRef?savedRef:null;
+    finish();
+  }catch(e){
+    if(e.message==='stop'){step(1);return}
+    $('runT').textContent='うまくいきませんでした';$('runS').textContent=e.message||String(e);
+  }
+}
 function finish(){
- if(frames.length<10){st.textContent='体がうまく読み取れませんでした。全身が入るように、明るい所で撮り直してください。';return;}
- if(target==='ref'){refSeq=frames.slice();frames=[];const ok=saveRef();const nm=E($('kataSel').value);loadRef();st.textContent='お手本を覚えました。次に「動画を撮る・選ぶ」で本人の動画を入れてください。';out.innerHTML=`<div class="res"><h2>「${nm}」のお手本を覚えました</h2><p>読み取れた場面：${refSeq.length}こま。${ok?'このスマホに保存したので、次からは形を選ぶだけで使えます。':'保存はできなかったので、ページを閉じると消えます。'}次に本人の動画を入れると、お手本とのずれを点数にします。</p></div>`;return;}
- st.textContent='結果が出ました。種目の札を押すと、同じ動画を別の見方で点検できます。';
- report();
+  step(3);
+  const v=$('vA');v.src=resA.meta.url;v.playbackRate=speed;
+  tenken(resA);renderResult();renderCmp();saveRecord();renderResult();
+  document.querySelector('#tabs button').click();
+  v.onloadeddata=()=>showFrame(0);
+  drawHistSel();
 }
+$('goBtn').onclick=()=>{if(!store.sel){store.people['わたし']={h:'',w:''};store.sel='わたし';save();drawPeople()}run()};
+$('stopBtn').onclick=()=>{stopFlag=true};
+$('again').onclick=()=>{if(timer)startPlay($('play'));step(1)};
+const onRefVideo=async e=>{const f=e.target.files[0];if(!f)return;fileB=f;stopFlag=false;const keep=resA;step(2);
+  try{resB=await analyze(f,'お手本の動画');resA=keep;if(mode==='kata'){storeRef(resB);await loadRef()}step(3);renderCmp();
+    const r=store.records.filter(x=>x.name===store.sel).pop();if(r)r.s.match=cmp.score;save();
+    document.querySelector('#tabs button[data-t=tCmp]').click()}catch(err){if(err.message==='stop'){step(3);return}$('runT').textContent='うまくいきませんでした';$('runS').textContent=err.message}};
+$('fRef2').onchange=onRefVideo;
+addEventListener('resize',()=>{if(!$('pRes').hidden){if(!$('tNum').hidden)drawCharts();if(!$('t3d').hidden)showFrame(cur);if(!$('tCmp').hidden&&cmp){drawDiff();drawCmp(cur)}}});
 
-const li=(ok,t,d)=>`<li class="${ok?'ok':'ng'}"><b>${ok?'よい':'直そう'}：${E(t)}</b>${E(d)}</li>`;
-const fmt=t=>{const s=Math.max(0,Math.round(t*10)/10);return Math.floor(s/60)?`${Math.floor(s/60)}分${(s%60).toFixed(1)}秒`:`${s.toFixed(1)}秒`;};
-
-function reps(key,down,up){
- let st2='up',n=0,mins=[],cur=999;
- for(const f of frames){const a=key(f);cur=Math.min(cur,a);
-  if(st2==='up'&&a<down)st2='down';
-  else if(st2==='down'&&a>up){n++;mins.push(cur);cur=999;st2='up';}
-  if(st2==='up')cur=Math.min(999,a);}
- return{n,mins};
-}
-
-function report(){
- let h='';const F=frames,avg=(k)=>F.reduce((s,f)=>s+f[k],0)/F.length;
- if(mode==='squat'){
-  const r=reps(f=>(f.lk+f.rk)/2,115,155);const m=r.mins.length?r.mins.reduce((a,b)=>a+b)/r.mins.length:0;
-  const lean=Math.max(...F.map(f=>f.lean));
-  h=`<h2>スクワット</h2><div class="big">${r.n}<small>回</small></div><ul class="items">`+
-   (r.n?li(m<=100,`深さ（一番曲げたときのひざ ${Math.round(m)}°）`,m<=100?'太ももが床と平行くらいまで下がっています。':'もう少し深くしゃがみましょう。ひざの角度100°くらいが目安です。'):li(false,'回数が数えられませんでした','真横から全身を撮ると数えやすくなります。'))+
-   li(lean<45,`上体の倒れ（いちばん倒れたとき ${Math.round(lean)}°）`,lean<45?'背すじが保てています。':'上体が前に倒れすぎです。胸を張って、お尻を後ろに引くように。')+'</ul>';
- }else if(mode==='push'){
-  const r=reps(f=>(f.le+f.re)/2,100,150);const m=r.mins.length?r.mins.reduce((a,b)=>a+b)/r.mins.length:0;
-  const body=Math.min(...F.map(f=>f.body));
-  h=`<h2>腕立て</h2><div class="big">${r.n}<small>回</small></div><ul class="items">`+
-   (r.n?li(m<=90,`ひじの曲げ（平均 ${Math.round(m)}°）`,m<=90?'しっかり下まで下ろせています。':'もう少し深く。ひじが90°になるくらいまで下ろしましょう。'):li(false,'回数が数えられませんでした','真横から全身を撮ると数えやすくなります。'))+
-   li(body>=160,`体のまっすぐさ（いちばん崩れたとき ${Math.round(body)}°）`,body>=160?'頭からかかとまで一直線です。':'腰が落ちたり上がったりしています。お腹に力を入れて一直線に。')+'</ul>';
- }else if(mode==='kumite'){
-  const gd=avg('guard')*100,stn=avg('stance');const ys=F.map(f=>f.hipY),bob=(Math.max(...ys)-Math.min(...ys))*100;
-  const down=[];let s=null;for(const f of F){if(!f.guard&&s===null)s=f.t;if(f.guard&&s!==null){if(f.t-s>.4)down.push(s);s=null;}}
-  h=`<h2>組手</h2><div class="big">${Math.round(gd)}<small>％ ガードが上がっていた</small></div><ul class="items">`+
-   li(gd>=70,'ガードの高さ',gd>=70?'手が肩の高さに保てています。':'手が下がる時間が多めです。'+(down.length?`下がった場面：${down.slice(0,4).map(fmt).join('、')}`:''))+
-   li(stn>=1.2&&stn<=2.2,`足幅（肩幅の ${stn.toFixed(1)}倍）`,stn<1.2?'足幅がせまく、押されると崩れやすいです。':stn>2.2?'足幅が広すぎて、出入りが遅くなりがちです。':'動きやすい足幅です。')+
-   li(bob<8,'重心の上下',bob<8?'頭の高さが安定しています。':'上下の揺れが大きめです。ひざを軽く曲げて高さをそろえましょう。')+'</ul>';
- }else{
-  const kneeMin=Math.min(...F.map(f=>Math.min(f.lk,f.rk)));
-  h='<h2>形</h2>';
-  if(refSeq){
-   const K=Object.keys(NAMES),A=refSeq,B=F,n=A.length,m=B.length;
-   const d=(a,b)=>K.reduce((s,k)=>s+Math.abs(a[k]-b[k]),0)/K.length;
-   // 速さが違っても比べられるよう、動きの順番で合わせる
-   const D=Array.from({length:n+1},()=>new Float32Array(m+1).fill(1e9));D[0][0]=0;
-   for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)D[i][j]=d(A[i-1],B[j-1])+Math.min(D[i-1][j],D[i][j-1],D[i-1][j-1]);
-   let i=n,j=m,path=[];while(i>0&&j>0){path.push([i-1,j-1]);const a=D[i-1][j-1],b=D[i-1][j],cc=D[i][j-1];if(a<=b&&a<=cc){i--;j--}else if(b<cc)i--;else j--;}
-   const per={};for(const k of K)per[k]=0;let worst=[];
-   for(const[a,b]of path){let wk='',wv=0;for(const k of K){const x=Math.abs(A[a][k]-B[b][k]);per[k]+=x;if(x>wv){wv=x;wk=k;}}worst.push({t:B[b].t,k:wk,v:wv});}
-   for(const k of K)per[k]/=path.length;
-   const avgDiff=K.reduce((s,k)=>s+per[k],0)/K.length,score=Math.max(0,Math.round(100-avgDiff*1.6));
-   worst.sort((a,b)=>b.v-a.v);const picks=[];for(const w of worst){if(picks.every(p=>Math.abs(p.t-w.t)>1))picks.push(w);if(picks.length===3)break;}
-   h+=`<div class="big">${score}<small>点（お手本との近さ）</small></div><p style="margin:8px 0 4px">ずれが大きかった部位</p>`+
-    K.sort((a,b)=>per[b]-per[a]).slice(0,5).map(k=>`<div class="meter"><span>${NAMES[k]}</span><div><i style="width:${Math.min(100,per[k]*2)}%"></i></div><span>${Math.round(per[k])}°</span></div>`).join('')+
-    '<ul class="items">'+picks.map(p=>li(false,`${fmt(p.t)}あたり`,`${NAMES[p.k]}の角度がお手本と${Math.round(p.v)}°ちがいます。動画をその場面まで戻して見比べましょう。`)).join('')+'</ul>';
-  }else h+='<p>お手本の動画を先に入れると、お手本との近さを点数にできます。今は立ち方だけ点検しました。</p>';
-  h+='<ul class="items">'+li(kneeMin<=130,`立ち方の低さ（いちばん曲げたひざ ${Math.round(kneeMin)}°）`,kneeMin<=130?'前屈立ちなどで、しっかり腰が落ちています。':'腰が高めです。前屈立ち・騎馬立ちでは、ひざをもっと曲げて低く。')+'</ul>';
- }
- out.innerHTML=`<div class="res">${h}</div>`;
-}
-window.addEventListener('resize',()=>{if(v.paused)g.clearRect(0,0,c.width,c.height);});
+drawPeople();drawHistSel();
+let k0='kindKata';try{const x=localStorage.getItem('ugoki_kind');if(kinds[x])k0=x}catch(e){}setKind(k0);
 }
 </script>
 </body>
