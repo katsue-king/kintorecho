@@ -213,7 +213,7 @@ summary{cursor:pointer;font-weight:700;min-height:44px;display:flex;align-items:
     <div class="card">
       <div class="pair"><canvas id="cvA" class="cv3"></canvas><canvas id="cvB" class="cv3"></canvas></div>
       <div class="ctrl"><button id="playC">▶</button><button id="ovl" aria-pressed="false">重ねる</button><input id="seekC" type="range" min="0" max="1000" value="0" aria-label="場所"></div>
-      <p class="legend">左＝自分（赤・青）、右＝お手本（緑）。同じタイミングに合わせて動きます。</p>
+      <p class="legend" id="cmpLeg">左＝自分（赤・青）、右＝お手本（緑）。同じタイミングに合わせて動きます。</p>
     </div>
     <div class="card"><h3>タイミングごとのずれ（度）</h3><svg class="chart" id="chDiff"></svg></div>
   </div>
@@ -565,7 +565,7 @@ $('seek').oninput=e=>{const i=Math.round(e.target.value/1000*(resA.N-1));$('vA')
 $('seek3').oninput=e=>{showFrame(Math.round(e.target.value/1000*(resA.N-1)),'seek3')};
 $('seekC').oninput=e=>{cur=Math.round(e.target.value/1000*(resA.N-1));drawCmp(cur)};
 $('vA').addEventListener('seeked',()=>{if(!timer)showFrame(idxAt($('vA').currentTime),'v')});
-$('ovl').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('cvB').style.display=b.getAttribute('aria-pressed')==='true'?'none':'';$('cvA').parentElement.style.gridTemplateColumns=b.getAttribute('aria-pressed')==='true'?'1fr':'1fr 1fr';drawCmp(cur)};
+$('ovl').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-pressed',b.getAttribute('aria-pressed')!=='true');$('cvB').style.display=b.getAttribute('aria-pressed')==='true'?'none':'';$('cvA').parentElement.style.gridTemplateColumns=b.getAttribute('aria-pressed')==='true'?'1fr':'1fr 1fr';$('cmpLeg').textContent=b.getAttribute('aria-pressed')==='true'?'自分（赤・青）の上に、お手本（うすい緑）を重ねています。ずれている所ほど線が離れます。':'左＝自分（赤・青）、右＝お手本（緑）。同じタイミングに合わせて動きます。';drawCmp(cur)};
 document.querySelectorAll('.vw').forEach(b=>b.onclick=()=>{const v=b.dataset.v;view.yaw=v==='side'?-Math.PI/2:0;view.pitch=v==='top'?1.35:.18;showFrame(cur)});
 dragRotate($('cv3'),()=>showFrame(cur));dragRotate($('cvA'),()=>drawCmp(cur));dragRotate($('cvB'),()=>drawCmp(cur));
 
@@ -630,10 +630,10 @@ function renderCmp(){
   if(!resB){$('cmpNone').hidden=false;$('cmpBox').hidden=true;return}
   cmp=compare(resA,resB);$('cmpNone').hidden=true;$('cmpBox').hidden=false;
   $('cmpK').innerHTML=`<div class="kpi"><span>お手本との一致度</span><b>${cmp.score}<small style="font-size:18px">点</small></b>${trend(cmp.score,(prevRec()||{s:{}}).s.match,'high')}<div class="note">100点がぴったり同じ</div></div><div class="kpi"><span>平均のずれ</span><b>${cmp.mean.toFixed(0)}<small style="font-size:18px">°</small></b><div class="note">${cmp.mirror?'お手本は左右反対の向きとして比べました':'同じ向きとして比べました'}</div></div>`;
-  const order=cmp.per.map((v,k)=>[v,k]).sort((a,b)=>b[0]-a[0]).slice(0,4);
+  const order=cmp.per.map((v,k)=>[v,k]).filter(x=>x[0]>=5).sort((a,b)=>b[0]-a[0]).slice(0,4);
   $('diffs').innerHTML=order.map(([v,k])=>{const s=cmp.sg[k];let w;
     if(k<4)w=s<0?'お手本より深く曲がっている':'お手本より曲がりが浅い';else if(k<6)w=s<0?'お手本より曲げすぎ':'お手本より伸びている';else if(k<8)w=s<0?'お手本よりわきが閉じている':'お手本よりわきが開いている';else w=s>0?'お手本より前に傾いている':'お手本より起きている';
-    return `<li><b>${FN[k]}</b>：${w}（平均${v.toFixed(0)}°ずれ）</li>`}).join('');
+    return `<li><b>${FN[k]}</b>：${w}（平均${v.toFixed(0)}°ずれ）</li>`}).join('')||'<li style="list-style:none"><b class="up">◎ 大きく違う所はありません</b>（どこも平均5°より小さいずれです）</li>';
   resA.scores.match=cmp.score;
 }
 
