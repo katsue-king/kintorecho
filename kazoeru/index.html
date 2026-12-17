@@ -165,6 +165,44 @@ if (!fam.includes(me)) me = fam[0];
 const KEY = () => 'kt_count_' + me;
 function load() { try { return JSON.parse(localStorage.getItem(KEY()) || '{}'); } catch (e) { return {}; } }
 function save(d) { try { localStorage.setItem(KEY(), JSON.stringify(d)); } catch (e) {} }
+/* 記録はグーグルの筋トレ帳（子どもごとの count_p番号.json）にも送り、親のスマホ・保護者用の画面でも見られるようにする（2026-12-17）。
+   送れないとき（電波がない等）はこのスマホに残し、次に開いたときにまとめて送る */
+const EXEC = 'https://script.google.com/macros/s/AKfycbwANCpeYG-IEL9ha8hD1rIgrcgc4TX8iyI2pRwchNeQWWI2RfhC45hJbiyG50Qb2--0/exec';
+const TOK = {};
+try { JSON.parse(localStorage.getItem('kt_family') || '[]').forEach(f => { if (f.n && f.t) TOK[f.n] = f.t; }); } catch (e) {}
+function tokOf(n) { if (TOK[n]) return TOK[n]; try { return localStorage.getItem('kt_token') || ''; } catch (e) { return ''; } }
+let KIDOF = {};
+try { KIDOF = JSON.parse(localStorage.getItem('kt_count_kid') || '{}'); } catch (e) {}
+function api(name, args) {
+  return fetch(EXEC, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({api: name, args})})
+    .then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error || 'エラー'); return j.result; });
+}
+function merge(a, b) {
+  const seen = {}, log = [];
+  [...(a.log || []), ...(b.log || [])].forEach(r => { const k = r.ex + '_' + r.at; if (!seen[k]) { seen[k] = 1; log.push(r); } });
+  log.sort((x, y) => x.at - y.at);
+  const lv = {};
+  [a.lv || {}, b.lv || {}].forEach(o => Object.keys(o).forEach(k => { lv[k] = Math.max(lv[k] || 1, o[k] || 1); }));
+  return {log: log.slice(-2000), lv};
+}
+/* push=false：グーグルから読んで、このスマホの記録と合わせる（このスマホにしか無い分があれば送る）
+   push=true：練習が終わったあと送る。送れたら true を返す */
+function sync(push) {
+  const n = me, t = tokOf(n);
+  if (!t) return Promise.resolve(false);
+  const p = push ? api('api_count_save', [t, JSON.stringify(load())]).then(r => ({count: JSON.parse(r)}))
+                 : api('api_count_load', [t]).then(r => JSON.parse(r));
+  return p.then(o => {
+    if (o.kid && KIDOF[n] !== o.kid) { KIDOF[n] = o.kid; try { localStorage.setItem('kt_count_kid', JSON.stringify(KIDOF)); } catch (e) {} }
+    if (n !== me) return true;
+    const loc = load(), m = merge(loc, o.count || {});
+    save(m);
+    if (!push && m.log.length > ((o.count || {}).log || []).length) api('api_count_save', [t, JSON.stringify(m)]).catch(() => {});
+    if (!$('home').classList.contains('hide')) { drawWho(); drawList(); }
+    if (!$('report').classList.contains('hide')) drawReport();
+    return true;
+  }).catch(() => false);
+}
 function lvOf(id) { const d = load(); return (d.lv && d.lv[id]) || 1; }
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
@@ -175,7 +213,7 @@ function drawWho() {
   fam.forEach(n => {
     const b = document.createElement('button');
     b.textContent = n; b.className = n === me ? 'on' : '';
-    b.onclick = () => { me = n; try { localStorage.setItem('kt_count_me', n); } catch (e) {} drawWho(); drawList(); };
+    b.onclick = () => { me = n; try { localStorage.setItem('kt_count_me', n); } catch (e) {} drawWho(); drawList(); sync(false); };
     $('who').appendChild(b);
   });
 }
@@ -213,6 +251,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 function styleOf(n) {
   const u = [...n].some((_, j, s) => s.slice(j, j + 3).reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7) === 12482175);
   if (u) return 'kansai';
+  if (KIDOF[n]) return KIDOF[n] === 'u' ? 'kansai' : KIDOF[n] === 'j' ? 'kata' : 'kumite';
   return fam.indexOf(n) % 2 ? 'kata' : 'kumite';
 }
 const VOICES = {
@@ -635,9 +674,11 @@ function finish() {
     <div class="n">${r.good}<span style="font-size:32px">回</span></div>
     <div style="font-size:24px;font-weight:900;color:${pass ? 'var(--acc)' : 'var(--acc2)'}">${pass ? '合格！' : `合格まであと${r.tg - r.good}回`}</div>
     <div class="row"><span class="pill">目標 ${r.tg}回</span>${diff == null ? '<span class="pill">はじめての記録</span>' : `<span class="pill ${diff >= 0 ? 'up' : 'ng'}">前回より ${diff >= 0 ? '+' : ''}${diff}回</span>`}<span class="pill ${r.shallow ? 'ng' : 'up'}">浅い回 ${r.shallow}回</span><span class="pill">きれいな回 ${rate}%</span></div>
-    ${up ? `<div class="lvup">🎉 レベル${r.lv + 1}に上がった！</div>` : r.lv >= 15 && pass ? '<div class="lvup">👑 最高レベル！</div>' : ''}`;
+    ${up ? `<div class="lvup">🎉 レベル${r.lv + 1}に上がった！</div>` : r.lv >= 15 && pass ? '<div class="lvup">👑 最高レベル！</div>' : ''}
+    <div class="note" id="syncMsg" style="margin-top:12px">記録を送っています…</div>`;
   $('again').onclick = () => openRun(ex);
   show('result');
+  sync(true).then(ok => { const m = $('syncMsg'); if (m) m.textContent = ok ? '✅ 記録を送りました（パパ・ママのスマホでも見られます）' : '電波がないので、このスマホに残しました。次に開いたときに送ります'; });
 }
 
 /* ========== 成長レポート ========== */
@@ -692,7 +733,7 @@ function drawReport() {
 $('goRep').onclick = $('toRep').onclick = () => { drawReport(); show('report'); };
 $('repBack').onclick = $('toHome').onclick = () => { drawList(); show('home'); };
 addEventListener('resize', sizeCoach);
-drawWho(); drawList();
+drawWho(); drawList(); sync(false);
 if (location.hash === '#rep') { drawReport(); show('report'); }
 window.__kz = {EX, POSES, openRun, DEPTH, step, counter, renderAt(id, t) { curEx = EX.find(x => x.id === id); openView(curEx); t0 = performance.now() - t * curEx.tempo * 1000; }};
 </script>
