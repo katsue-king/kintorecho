@@ -142,8 +142,18 @@ const EX = [
    parts:{thigh:3, belly:2, shin:1}},
   {id:'tsuki', nm:'正拳突き', ic:'👊', sec:40, base:30, step:3, tempo:0.9, side:true,
    how:'横向きに立って、腰を落として。突く手は伸ばしきる、引き手は腰まで！（左右で1回ずつ）',
-   parts:{arm:2.5, shoulder:2, belly:1.5, chest:1}}
+   parts:{arm:2.5, shoulder:2, belly:1.5, chest:1}, only:['kumite','kata']},
+  {id:'lunge', nm:'ランジ', ic:'🦿', sec:40, base:12, step:1.5, tempo:2.4, side:true,
+   how:'横向きに立って、体ぜんぶを映してね。大きく一歩ふみ出して、前のひざを90度まで！左右交互に',
+   parts:{thigh:3, shin:1.5, belly:1}, only:['kansai']},
+  {id:'side', nm:'サイドステップ', ic:'↔️', sec:40, base:16, step:2, tempo:1.4, side:false,
+   how:'正面を向いて、腰を落として構えてね。右へ・左へ、体1つ分ずつ大きく動く！（左右で1回ずつ数える）',
+   parts:{thigh:2.5, shin:2.5, belly:1}, only:['kansai']},
+  {id:'swing', nm:'素振り（フォア）', ic:'🎾', sec:40, base:14, step:2, tempo:1.6, side:false,
+   how:'正面を向いて、ラケットを持ったつもりで。体をひねって引いて、反対の肩まで振りきる！',
+   parts:{shoulder:2.5, arm:2, belly:2.5}, only:['kansai']}
 ];
+const exList = () => EX.filter(e => !e.only || e.only.includes(styleOf(me)));
 const target = (e, lv) => Math.round(e.base + (lv - 1) * e.step);
 
 /* ========== だれの記録か（名前は家族のリンクで入っている名前を使う。ここには書かない） ========== */
@@ -172,7 +182,7 @@ function drawWho() {
 function drawList() {
   const d = load();
   $('list').innerHTML = '';
-  EX.forEach(e => {
+  exList().forEach(e => {
     const lv = lvOf(e.id);
     const last = (d.log || []).filter(r => r.ex === e.id).slice(-1)[0];
     const b = document.createElement('button');
@@ -244,7 +254,9 @@ const VOICES = {
     combo: ['ええやん！', 'なんでそんな元気なん！', 'えぐっ！', 'もう優勝やん！', '天才ちゃう？'],
     ex: {squat: ['お尻、ひざの高さまでや！椅子あると思て！', 'テニスの構えの足や、これ！'], push: ['胸まで下ろして！床とあいさつや！', '腕プルプルしてる？それ効いてる証拠や！'],
       jj: ['手はパン！足はパカー！', '軽い！スプリットステップいけるで！'], knee: ['ひざ高い！ボール追いかける足や！', 'もも上げ選手権、今のとこ一位やで！'],
-      tsuki: ['伸ばしきって！テニスのフォロースルーと一緒や！']},
+      lunge: ['前のひざ90度！低いボール拾う足や！', '一歩でかい！コートの端まで届くで！'],
+      side: ['腰低いまま！ボールに追いつく足や！', '横の動きキレてる！もう前衛やん！'],
+      swing: ['ひねって、振りきる！フォロースルーは肩まで！', 'ええスイング！今のエース取ったで！', '体で打ってる！手打ちちゃう！']},
     pass: ['合格！今日のMVP、はい拍手ー！', 'やりきったなぁ！これは明日も来てまうやつや！', '合格！高校でテニス再開、もう近いで！'],
     fail: n => [`あと${n}回やったなぁ！これは次、リベンジの回や！`, `おしい！あと${n}回！明日はもっとおもろい結果にしよ！`]
   }
@@ -297,11 +309,18 @@ function leg(side) {
   return {hp, kn, an};
 }
 const LA = arm(1), RA = arm(-1), LL = leg(1), RL = leg(-1);
+const racket = new THREE.Group();
+{ const fr = new THREE.MeshStandardMaterial({color: 0xffcf3a, roughness: .4});
+  const grip = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .2, 10), new THREE.MeshStandardMaterial({color: 0x222222})); grip.position.y = -.08; racket.add(grip);
+  const ring = new THREE.Mesh(new THREE.TorusGeometry(.12, .012, 8, 28), fr); ring.scale.set(.8, 1.1, 1); ring.position.y = -.33; racket.add(ring);
+  const net = new THREE.Mesh(new THREE.CircleGeometry(.12, 24), new THREE.MeshStandardMaterial({color: 0xffffff, transparent: true, opacity: .35, side: THREE.DoubleSide})); net.scale.set(.8, 1.1, 1); net.position.y = -.33; racket.add(net);
+  racket.position.y = -.27; racket.rotation.x = -.2; RA.el.add(racket); }
 function reset() {
   root.rotation.set(0, 0, 0); root.position.set(0, 0, 0); hip.position.set(0, .92, 0); hip.rotation.set(0, 0, 0);
   spine.rotation.set(0, 0, 0); neck.rotation.set(0, 0, 0);
   [LA, RA].forEach(a => { a.sh.rotation.set(0, 0, 0); a.el.rotation.set(0, 0, 0); });
   [LL, RL].forEach(l => { l.hp.rotation.set(0, 0, 0); l.kn.rotation.set(0, 0, 0); l.an.rotation.set(0, 0, 0); });
+  racket.visible = !!curEx && curEx.id === 'swing';
 }
 /* 太もも・すねの長さ 0.4 から腰の高さを出す（足が床につく） */
 function plant(th, kn) { hip.position.y = .04 + .4 * Math.cos(th) + .4 * Math.cos(kn - th) + .02; }
@@ -346,6 +365,37 @@ const POSES = {
     [[LA, b], [RA, a]].forEach(([s, p]) => { s.sh.rotation.x = -p * 70 * D + (1 - p) * 25 * D; s.el.rotation.x = -80 * D; });
     hip.position.y = .9 + Math.abs(Math.sin(Math.PI * 2 * t)) * .03;
     spine.rotation.x = 4 * D;
+  },
+  lunge(t) {
+    /* 左右交互に大きく一歩。前ひざ90度、後ろひざは床すれすれ。上体はまっすぐ */
+    const front = t < .5 ? LL : RL, back = t < .5 ? RL : LL;
+    const p = ease(t < .5 ? t * 2 : (t - .5) * 2);
+    front.hp.rotation.x = -p * 85 * D; front.kn.rotation.x = p * 88 * D; front.an.rotation.x = -p * 3 * D;
+    back.hp.rotation.x = p * 22 * D; back.kn.rotation.x = p * 92 * D; back.an.rotation.x = p * 40 * D;
+    hip.position.y = .92 - p * .36;
+    [LA, RA].forEach((a, i) => { a.sh.rotation.z = (i ? -1 : 1) * 8 * D; a.el.rotation.x = -20 * D; });
+  },
+  side(t) {
+    /* 腰を落とした構えのまま、右へ・左へ。足は閉じきらない */
+    const w = Math.sin(Math.PI * 2 * t), spread = (16 + 9 * Math.abs(Math.cos(Math.PI * 2 * t))) * D;
+    root.position.x = w * .32;
+    [LL, RL].forEach((l, i) => { l.hp.rotation.x = -32 * D; l.hp.rotation.z = (i ? -1 : 1) * spread; l.kn.rotation.x = 50 * D; l.an.rotation.x = -18 * D; });
+    hip.position.y = .8 + Math.abs(Math.sin(Math.PI * 4 * t)) * .03;
+    spine.rotation.x = 18 * D; neck.rotation.x = -15 * D;
+    [LA, RA].forEach((a, i) => { a.sh.rotation.x = -45 * D; a.sh.rotation.z = (i ? -1 : 1) * 12 * D; a.el.rotation.x = -55 * D; });
+  },
+  swing(t) {
+    /* フォアの素振り：体をひねって引く→一気に振る→反対の肩まで振りきって止める→構えに戻る */
+    let a;
+    if (t < .4) a = -ease(t / .8);
+    else if (t < .55) { const k = (t - .4) / .15; a = -1 + 2 * (k * k * (3 - 2 * k)); }
+    else if (t < .72) a = 1;
+    else a = 1 - (t - .72) / .28;
+    spine.rotation.y = a * 50 * D; neck.rotation.y = -a * 30 * D;
+    const f = Math.max(0, a); RA.sh.rotation.z = -(78 - f * 30) * D; RA.sh.rotation.y = (60 + a * 115) * D; RA.el.rotation.z = -(12 + f * 25) * D;
+    LA.sh.rotation.x = -(40 + Math.max(0, -a) * 30) * D; LA.sh.rotation.z = 20 * D; LA.el.rotation.x = -45 * D;
+    [LL, RL].forEach((l, i) => { l.hp.rotation.z = (i ? -1 : 1) * 14 * D; l.hp.rotation.x = -18 * D; l.kn.rotation.x = 28 * D; l.an.rotation.x = -10 * D; });
+    hip.position.y = .87; hip.rotation.y = a * 18 * D;
   },
   tsuki(t) {
     /* 騎馬立ち（腰を落とす）で、左右交互に突く。止める時間をとって踊りに見せない */
@@ -417,6 +467,27 @@ const DEPTH = {
     if (!vis(L, P.LH, P.RH)) return null;
     return [one(P.LH, P.LK), one(P.RH, P.RK)];
   },
+  lunge(L) {
+    const s = [];
+    if (vis(L, P.LH, P.LK, P.LA)) s.push(ang(L[P.LH], L[P.LK], L[P.LA]));
+    if (vis(L, P.RH, P.RK, P.RA)) s.push(ang(L[P.RH], L[P.RK], L[P.RA]));
+    if (!s.length) return null;
+    return clamp((165 - Math.min(...s)) / (165 - 98));
+  },
+  side(L) {
+    /* はじめの立ち位置からの横の動き。肩はば1つ分動いたら1回（左右べつに数える） */
+    if (!vis(L, P.LH, P.RH, P.LS, P.RS)) return null;
+    const sw = Math.abs(L[P.LS].x - L[P.RS].x) || .1, cx = (L[P.LH].x + L[P.RH].x) / 2;
+    if (sideC == null) sideC = cx;
+    const dx = (cx - sideC) / (sw * 1.1);
+    return [clamp(dx), clamp(-dx)];
+  },
+  swing(L) {
+    /* 手首が「振る側の肩の外」から「反対の肩の先」まで横切ったら1回。どちらの手で振っても数える */
+    if (!vis(L, P.LS, P.RS)) return null;
+    const one = (w, from, to) => { if (!vis(L, w)) return 0; const u = (L[w].x - L[from].x) / ((L[to].x - L[from].x) || .1); return clamp(u / 1.3); };
+    return [one(P.RW, P.RS, P.LS), one(P.LW, P.LS, P.RS)];
+  },
   tsuki(L) {
     const one = (s, e, w) => { if (!vis(L, s, e, w)) return 0; const a = ang(L[s], L[e], L[w]); const lvl = Math.abs(L[w].y - L[s].y) < .12; return lvl ? clamp((a - 95) / (168 - 95)) : clamp((a - 95) / (168 - 95)) * .6; };
     if (!vis(L, P.LS, P.RS)) return null;
@@ -433,9 +504,10 @@ function step(c, d) {
 }
 
 /* ========== 練習の流れ ========== */
+let sideC = null;
 let pose = null, camOn = false, running = false, S = null, ctr = [], lastLm = null;
 const ov = $('ov'), ox = ov.getContext('2d');
-function openView(e) { view = e.id === 'push' ? {y: .3, d: 3.4, yaw: 1.4, cz: -.45} : e.id === 'tsuki' ? {y: .75, d: 3.4, yaw: 1.1} : {y: .7, d: 3.6, yaw: e.id === 'squat' ? .9 : .35}; }
+function openView(e) { view = e.id === 'push' ? {y: .3, d: 3.4, yaw: 1.4, cz: -.45} : e.id === 'tsuki' ? {y: .75, d: 3.4, yaw: 1.1} : e.id === 'lunge' ? {y: .55, d: 4.0, yaw: 1.3} : e.id === 'side' ? {y: .65, d: 4.2, yaw: .15} : e.id === 'swing' ? {y: .8, d: 3.6, yaw: .5} : {y: .7, d: 3.6, yaw: e.id === 'squat' ? .9 : .35}; }
 function openRun(e) {
   curEx = e; t0 = performance.now();
   openView(e);
@@ -519,7 +591,7 @@ $('startBtn').onclick = () => {
   if (running || S) return;
   const e = curEx, lv = lvOf(e.id);
   S = {ex: e, lv, tg: target(e, lv), good: 0, shallow: 0, lastTalk: 0, half: false, l10: false};
-  ctr = [counter(), counter()];
+  ctr = [counter(), counter()]; sideC = null;
   $('guide').style.display = 'none'; $('startBtn').disabled = true; $('startBtn').textContent = '計測中…';
   $('rest').textContent = `合格まで あと${S.tg}回`;
   speak(pick(LINES.start), 1.2, true);
@@ -597,7 +669,7 @@ function drawReport() {
     ? `よく鍛えた所：<b style="color:var(--acc)">${PARTNM[ranked[0][0]]}</b><br>足りない所：<b style="color:#ff8a3d">${PARTNM[ranked[ranked.length - 1][0]]}</b><br><span class="sub">${ranked[ranked.length - 1][1] === 0 ? 'まだ1回もやっていない所があるよ' : '少ない所の種目を足そう'}</span>`
     : 'まだ記録がありません。1回やってみよう！';
   $('repList').innerHTML = '';
-  EX.forEach(e => {
+  exList().forEach(e => {
     const rs = log.filter(r => r.ex === e.id), lv = lvOf(e.id);
     const last = rs.slice(-1)[0], first = rs[0], best = rs.reduce((m, r) => Math.max(m, r.good), 0);
     const pts = rs.slice(-12);
