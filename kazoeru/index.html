@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>回数カウント</title>
+<link rel="manifest" href="../manifest.webmanifest"><meta name="theme-color" content="#0d1f16"><link rel="icon" href="../icon-192.png">
+<style>
+:root{--bg:#0b1510;--card:#13241b;--card2:#1a3125;--ink:#f2fff6;--sub:#9fc3ad;--acc:#5df07a;--acc2:#ffcf3a;--ng:#ff6b4a;--line:#28463a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:19px/1.6 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+.wrap{max-width:720px;margin:0 auto;padding:14px 14px 90px}
+h1{font-size:28px;margin:6px 0 2px;letter-spacing:.02em}
+h2{font-size:22px;margin:22px 0 10px}
+.sub{color:var(--sub);font-size:16px}
+.top{display:flex;align-items:center;gap:10px}
+.back{background:var(--card2);border-radius:14px;padding:10px 16px;font-weight:800;font-size:18px}
+.who{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.who button{background:var(--card2);border-radius:999px;padding:10px 20px;font-weight:800;font-size:20px;border:2px solid transparent}
+.who button.on{border-color:var(--acc);background:#1f4a30}
+.grid{display:grid;gap:12px}
+.ex{display:grid;grid-template-columns:72px 1fr auto;gap:14px;align-items:center;background:var(--card);border-radius:20px;padding:14px 16px;text-align:left;border:2px solid var(--line);width:100%}
+.ex .ic{font-size:44px;text-align:center}
+.ex b{font-size:23px;display:block;line-height:1.3}
+.ex .lv{background:var(--acc);color:#06210f;font-weight:900;border-radius:12px;padding:4px 12px;font-size:20px;white-space:nowrap}
+.ex .tg{color:var(--sub);font-size:16px}
+.big{display:block;width:100%;background:var(--acc);color:#06210f;font-weight:900;font-size:24px;border-radius:18px;padding:16px;margin-top:14px}
+.big.gray{background:var(--card2);color:var(--ink)}
+/* 練習の画面 */
+#run{position:fixed;inset:0;background:#000;display:none;z-index:10}
+#run.on{display:block}
+#cam,#ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+#coach{position:absolute;right:10px;top:10px;width:38vw;max-width:220px;aspect-ratio:3/4;border-radius:18px;overflow:hidden;background:radial-gradient(#1d3a2a,#08120c);border:2px solid #2f6b47}
+#coach canvas{width:100%;height:100%;display:block}
+#coach .tag{position:absolute;left:8px;bottom:6px;font-size:14px;font-weight:800;color:var(--acc)}
+#hud{position:absolute;left:12px;top:10px;right:calc(38vw + 20px);max-width:calc(100% - 250px)}
+#hud .nm{font-size:20px;font-weight:900;text-shadow:0 2px 6px #000}
+#hud .tg{font-size:17px;color:#d7ffe2;text-shadow:0 2px 6px #000}
+#count{position:absolute;left:0;right:0;bottom:120px;text-align:center;font-size:150px;line-height:1;font-weight:900;color:var(--acc);text-shadow:0 6px 24px rgba(0,0,0,.8);font-variant-numeric:tabular-nums}
+#rest{position:absolute;left:0;right:0;bottom:92px;text-align:center;font-size:26px;font-weight:900;text-shadow:0 2px 8px #000}
+#ring{position:absolute;left:12px;bottom:170px;width:96px;height:96px}
+#ring text{font:900 30px system-ui;fill:#fff}
+#say{position:absolute;left:12px;right:12px;top:42%;text-align:center;font-size:34px;font-weight:900;color:var(--acc2);text-shadow:0 3px 12px #000;pointer-events:none;opacity:0;transition:opacity .25s}
+#say.on{opacity:1}
+#big3{position:absolute;inset:0;display:none;place-items:center;font-size:200px;font-weight:900;color:#fff;background:rgba(0,0,0,.45)}
+#bar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:10px;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.85))}
+#bar button{flex:1;border-radius:16px;padding:14px;font-size:22px;font-weight:900;background:var(--acc);color:#06210f}
+#bar button.stop{background:#3a3a3a;color:#fff;flex:0 0 32%}
+#guide{position:absolute;left:12px;right:12px;top:30%;text-align:center;background:rgba(0,0,0,.6);border-radius:18px;padding:16px;font-size:22px;font-weight:800}
+/* 結果 */
+.res{background:var(--card);border-radius:22px;padding:18px;text-align:center;border:2px solid var(--line)}
+.res .n{font-size:96px;font-weight:900;color:var(--acc);line-height:1.05}
+.res .row{display:flex;justify-content:center;gap:12px;flex-wrap:wrap;margin-top:8px}
+.pill{background:var(--card2);border-radius:999px;padding:6px 16px;font-weight:800;font-size:18px}
+.pill.up{background:#1f4a30;color:var(--acc)}
+.pill.ng{background:#4a2018;color:#ffb3a0}
+.lvup{font-size:30px;font-weight:900;color:var(--acc2);margin-top:12px;animation:pop .6s ease}
+@keyframes pop{0%{transform:scale(.4);opacity:0}70%{transform:scale(1.15)}100%{transform:scale(1);opacity:1}}
+/* レポート */
+.rep{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:520px){.rep{grid-template-columns:1fr}}
+.rc{background:var(--card);border-radius:18px;padding:14px;border:2px solid var(--line)}
+.rc b{font-size:20px}
+.rc .lvbar{height:14px;border-radius:7px;background:#0a1a10;margin:8px 0;overflow:hidden}
+.rc .lvbar i{display:block;height:100%;background:linear-gradient(90deg,#2fbf58,var(--acc));border-radius:7px}
+.spark{width:100%;height:64px;display:block}
+.body{display:grid;grid-template-columns:180px 1fr;gap:14px;align-items:center;background:var(--card);border-radius:20px;padding:14px;border:2px solid var(--line)}
+@media(max-width:480px){.body{grid-template-columns:1fr;justify-items:center}}
+.leg{display:flex;gap:8px;align-items:center;font-size:16px;color:var(--sub)}
+.leg i{display:inline-block;width:18px;height:18px;border-radius:5px}
+.note{font-size:15px;color:var(--sub);margin-top:10px}
+.hide{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap" id="home">
+  <div class="top"><a class="back" href="../" style="text-decoration:none;color:inherit">← もどる</a></div>
+  <h1>📸 回数カウント</h1>
+  <div class="sub">カメラが回数を数える。浅い回は数えない。コーチのお手本と同じ動きでいこう。</div>
+  <div class="who" id="who"></div>
+  <h2>今日の種目</h2>
+  <div class="grid" id="list"></div>
+  <button class="big gray" id="goRep">📈 成長レポートを見る</button>
+</div>
+
+<div class="wrap hide" id="result">
+  <div class="res" id="resBox"></div>
+  <button class="big" id="again">もう一回やる</button>
+  <button class="big gray" id="toRep">📈 成長レポート</button>
+  <button class="big gray" id="toHome">ほかの種目</button>
+</div>
+
+<div class="wrap hide" id="report">
+  <div class="top"><button class="back" id="repBack">← もどる</button></div>
+  <h1 id="repTitle">成長レポート</h1>
+  <div class="sub">この7日間で、どこをどれだけ鍛えたか</div>
+  <div class="body" style="margin-top:12px">
+    <svg id="bodySvg" viewBox="0 0 120 240" width="170" height="320"></svg>
+    <div>
+      <div id="bodyTxt" style="font-size:19px;font-weight:700"></div>
+      <div class="leg" style="margin-top:10px"><i style="background:#ff8a3d"></i>少ない <i style="background:#c8e64a"></i>ふつう <i style="background:#3dff6e"></i>よく鍛えた</div>
+    </div>
+  </div>
+  <h2>種目ごとの伸び</h2>
+  <div class="rep" id="repList"></div>
+  <div class="note">記録はこのスマホの中だけに残ります。カメラの映像はどこにも送りません。</div>
+</div>
+
+<div id="run">
+  <video id="cam" playsinline muted></video>
+  <canvas id="ov"></canvas>
+  <div id="coach"><canvas id="c3"></canvas><div class="tag">コーチのお手本</div></div>
+  <div id="hud"><div class="nm" id="hudName"></div><div class="tg" id="hudTg"></div></div>
+  <svg id="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="44" fill="rgba(0,0,0,.55)" stroke="#2b4a38" stroke-width="8"/><circle id="ringArc" cx="50" cy="50" r="44" fill="none" stroke="#5df07a" stroke-width="8" stroke-linecap="round" transform="rotate(-90 50 50)" stroke-dasharray="276.5" stroke-dashoffset="0"/><text id="ringT" x="50" y="61" text-anchor="middle">40</text></svg>
+  <div id="count">0</div>
+  <div id="rest"></div>
+  <div id="say"></div>
+  <div id="guide">カメラの準備中…</div>
+  <div id="big3"></div>
+  <div id="bar"><button class="stop" id="stopBtn">やめる</button><button id="startBtn">スタート</button></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/pose.js" crossorigin="anonymous"></script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+/* ========== 種目（カメラで数えられるもの・家でできるもの） ========== */
+const D = Math.PI / 180;
+const EX = [
+  {id:'squat', nm:'スクワット', ic:'🦵', sec:40, base:14, step:2, tempo:2.0, side:false,
+   how:'カメラから2〜3メートル離れて、体ぜんぶを映してね。お尻をひざの高さまで！',
+   parts:{thigh:3, shin:1.5, belly:1}},
+  {id:'push', nm:'腕立てふせ', ic:'💪', sec:40, base:8, step:1.5, tempo:2.2, side:true,
+   how:'スマホを横に置いて、体の横向きを映してね。胸を床ギリギリまで！',
+   parts:{chest:3, arm:2.5, shoulder:1.5, belly:1}},
+  {id:'jj', nm:'ジャンピングジャック', ic:'⭐', sec:40, base:20, step:2.5, tempo:1.0, side:false,
+   how:'正面を向いて体ぜんぶを映してね。手は頭の上でパン、足は大きく開く！',
+   parts:{shoulder:2, shin:2, thigh:1.5}},
+  {id:'knee', nm:'もも上げ', ic:'🏃', sec:40, base:30, step:3, tempo:0.7, side:false,
+   how:'正面を向いて体ぜんぶを映してね。ひざを腰の高さまで上げる！（左右で1回ずつ数える）',
+   parts:{thigh:3, belly:2, shin:1}},
+  {id:'tsuki', nm:'正拳突き', ic:'👊', sec:40, base:30, step:3, tempo:0.9, side:true,
+   how:'横向きに立って、腰を落として。突く手は伸ばしきる、引き手は腰まで！（左右で1回ずつ）',
+   parts:{arm:2.5, shoulder:2, belly:1.5, chest:1}}
+];
+const target = (e, lv) => Math.round(e.base + (lv - 1) * e.step);
+
+/* ========== だれの記録か（名前は家族のリンクで入っている名前を使う。ここには書かない） ========== */
+let fam = [];
+try { fam = JSON.parse(localStorage.getItem('kt_family') || '[]').map(f => f.n).filter(Boolean); } catch (e) {}
+if (!fam.length) fam = ['じぶん'];
+let me = (() => { try { return localStorage.getItem('kt_count_me') || fam[0]; } catch (e) { return fam[0]; } })();
+if (!fam.includes(me)) me = fam[0];
+const KEY = () => 'kt_count_' + me;
+function load() { try { return JSON.parse(localStorage.getItem(KEY()) || '{}'); } catch (e) { return {}; } }
+function save(d) { try { localStorage.setItem(KEY(), JSON.stringify(d)); } catch (e) {} }
+function lvOf(id) { const d = load(); return (d.lv && d.lv[id]) || 1; }
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[<>&"]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'}[c]));
+
+function drawWho() {
+  $('who').innerHTML = '';
+  if (fam.length < 2) return;
+  fam.forEach(n => {
+    const b = document.createElement('button');
+    b.textContent = n; b.className = n === me ? 'on' : '';
+    b.onclick = () => { me = n; try { localStorage.setItem('kt_count_me', n); } catch (e) {} drawWho(); drawList(); };
+    $('who').appendChild(b);
+  });
+}
+function drawList() {
+  const d = load();
+  $('list').innerHTML = '';
+  EX.forEach(e => {
+    const lv = lvOf(e.id);
+    const last = (d.log || []).filter(r => r.ex === e.id).slice(-1)[0];
+    const b = document.createElement('button');
+    b.className = 'ex';
+    b.innerHTML = `<div class="ic">${e.ic}</div><div><b>${e.nm}</b><span class="tg">${e.sec}秒で ${target(e, lv)}回が合格${last ? '・前回 ' + last.good + '回' : ''}</span></div><span class="lv">Lv.${lv}</span>`;
+    b.onclick = () => openRun(e);
+    $('list').appendChild(b);
+  });
+}
+function show(id) { ['home', 'result', 'report'].forEach(x => $(x).classList.toggle('hide', x !== id)); window.scrollTo(0, 0); }
+
+/* ========== 声（実況風・ツッコミ・流行り言葉） ========== */
+let voiceOn = true, jaVoice = null;
+function pickVoice() { const v = speechSynthesis.getVoices(); jaVoice = v.find(x => /ja/i.test(x.lang)) || null; }
+if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
+function speak(t, rate = 1.15, cut = false) {
+  if (!voiceOn || !('speechSynthesis' in window)) return;
+  if (cut) speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.lang = 'ja-JP'; u.rate = rate; u.pitch = 1.05;
+  if (jaVoice) u.voice = jaVoice;
+  speechSynthesis.speak(u);
+}
+let sayT = 0;
+function flash(t) { $('say').textContent = t; $('say').classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => $('say').classList.remove('on'), 1300); }
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const LINES = {
+  start: ['さあ始まりました！実況はコーチ、注目の一戦です！', '試合開始！今日のあなたは昨日のあなたより強い！', 'いくぞ！ここからが本番や！'],
+  shallow: ['浅い！それはノーカン！', '今のは数えへんで！もっと深く！', 'おしい！あと少し深く！', 'それ、ストレッチ？深くいこう！'],
+  half: ['折り返し！ペース落ちてない？', '半分きた！ここから伸びる人が勝つ！'],
+  last10: ['ラスト10秒！全部出しきれ！', '10秒！ここで止まる人は負け！'],
+  left: n => [`あと${n}回！いける！`, `あと${n}回！合格見えてる！`, `残り${n}回！エグい追い上げ！`],
+  clear: ['合格ライン突破！でもまだ止まるな！', 'はい合格！ここから上乗せタイム！'],
+  combo: ['神ペース！', 'えぐい！', 'キレてる！', 'その調子！', 'ナイス！', 'リズム最高！'],
+  pass: ['合格！文句なし！優勝！', 'やりきった！今日のMVP！', '合格！これは強すぎる！'],
+  fail: n => [`あと${n}回で合格やった！次は取れる！`, `おしい！あと${n}回！明日リベンジや！`]
+};
+
+/* ========== 立体のお手本（コーチ） ========== */
+const c3 = $('c3');
+const R = new THREE.WebGLRenderer({canvas: c3, antialias: true, alpha: true});
+R.setPixelRatio(Math.min(2, devicePixelRatio));
+const SC = new THREE.Scene();
+const CAM = new THREE.PerspectiveCamera(32, 3 / 4, .1, 50);
+SC.add(new THREE.HemisphereLight(0xdfffe9, 0x0b1a12, 1.4));
+const dl = new THREE.DirectionalLight(0xffffff, 1.6); dl.position.set(2, 4, 3); SC.add(dl);
+const rim = new THREE.DirectionalLight(0x5df07a, 1.2); rim.position.set(-3, 2, -2); SC.add(rim);
+const floor = new THREE.Mesh(new THREE.CircleGeometry(1.1, 48), new THREE.MeshStandardMaterial({color: 0x173826, roughness: .9}));
+floor.rotation.x = -Math.PI / 2; SC.add(floor);
+const ringM = new THREE.Mesh(new THREE.RingGeometry(1.02, 1.08, 64), new THREE.MeshBasicMaterial({color: 0x5df07a}));
+ringM.rotation.x = -Math.PI / 2; ringM.position.y = .002; SC.add(ringM);
+const skin = new THREE.MeshStandardMaterial({color: 0xe8b894, roughness: .6});
+const top = new THREE.MeshStandardMaterial({color: 0x17b39a, roughness: .5});
+const pants = new THREE.MeshStandardMaterial({color: 0x1d6b5c, roughness: .7});
+const shoe = new THREE.MeshStandardMaterial({color: 0x222222, roughness: .5});
+const hair = new THREE.MeshStandardMaterial({color: 0x3a2418, roughness: .8});
+function cap(r, len, mat) { const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 14), mat); m.position.y = -len / 2; const g = new THREE.Group(); g.add(m); return g; }
+function joint(parent, x, y, z) { const g = new THREE.Group(); g.position.set(x, y, z); parent.add(g); return g; }
+const root = new THREE.Group(); SC.add(root);
+const hip = joint(root, 0, .92, 0);
+const pelvis = new THREE.Mesh(new THREE.CapsuleGeometry(.12, .12, 6, 14), pants); pelvis.rotation.z = Math.PI / 2; hip.add(pelvis);
+const spine = joint(hip, 0, .04, 0);
+const torso = new THREE.Mesh(new THREE.CapsuleGeometry(.14, .3, 8, 16), top); torso.position.y = .25; torso.scale.set(1.15, 1, .75); spine.add(torso);
+const neck = joint(spine, 0, .5, 0);
+const head = new THREE.Mesh(new THREE.SphereGeometry(.11, 24, 18), skin); head.position.y = .12; neck.add(head);
+const hairM = new THREE.Mesh(new THREE.SphereGeometry(.115, 24, 18, 0, Math.PI * 2, 0, Math.PI * .55), hair); hairM.position.y = .13; hairM.rotation.x = -.35; neck.add(hairM);
+const pony = new THREE.Mesh(new THREE.CapsuleGeometry(.035, .14, 4, 8), hair); pony.position.set(0, .1, -.12); pony.rotation.x = .5; neck.add(pony);
+const nose = new THREE.Mesh(new THREE.SphereGeometry(.018, 8, 8), skin); nose.position.set(0, .11, .108); neck.add(nose);
+function arm(side) {
+  const sh = joint(spine, side * .21, .44, 0);
+  sh.add(cap(.05, .2, top));
+  const el = joint(sh, 0, -.27, 0); el.add(cap(.043, .2, skin));
+  const fist = new THREE.Mesh(new THREE.SphereGeometry(.05, 14, 12), skin); fist.position.y = -.27; el.add(fist);
+  return {sh, el};
+}
+function leg(side) {
+  const hp = joint(hip, side * .1, -.04, 0);
+  hp.add(cap(.068, .33, pants));
+  const kn = joint(hp, 0, -.4, 0); kn.add(cap(.058, .34, pants));
+  const an = joint(kn, 0, -.4, 0);
+  const f = new THREE.Mesh(new THREE.BoxGeometry(.09, .06, .2), shoe); f.position.set(0, -.02, .05); an.add(f);
+  return {hp, kn, an};
+}
+const LA = arm(1), RA = arm(-1), LL = leg(1), RL = leg(-1);
+function reset() {
+  root.rotation.set(0, 0, 0); root.position.set(0, 0, 0); hip.position.set(0, .92, 0); hip.rotation.set(0, 0, 0);
+  spine.rotation.set(0, 0, 0); neck.rotation.set(0, 0, 0);
+  [LA, RA].forEach(a => { a.sh.rotation.set(0, 0, 0); a.el.rotation.set(0, 0, 0); });
+  [LL, RL].forEach(l => { l.hp.rotation.set(0, 0, 0); l.kn.rotation.set(0, 0, 0); l.an.rotation.set(0, 0, 0); });
+}
+/* 太もも・すねの長さ 0.4 から腰の高さを出す（足が床につく） */
+function plant(th, kn) { hip.position.y = .04 + .4 * Math.cos(th) + .4 * Math.cos(kn - th) + .02; }
+const ease = t => .5 - .5 * Math.cos(Math.PI * 2 * t); // 0→1→0
+let poseFn = null, view = {y: .6, d: 3.4, yaw: .6};
+const POSES = {
+  squat(t) {
+    const p = Math.min(1, ease(t) * 1.15);
+    const th = p * 95 * D, kn = p * 115 * D;
+    [LL, RL].forEach((l, i) => { l.hp.rotation.x = -th; l.hp.rotation.z = (i ? -1 : 1) * 8 * D; l.kn.rotation.x = kn; l.an.rotation.x = -(kn - th); });
+    plant(th, kn);
+    spine.rotation.x = p * 38 * D; neck.rotation.x = -p * 25 * D;
+    [LA, RA].forEach(a => { a.sh.rotation.x = -p * 85 * D - 5 * D; });
+  },
+  push(t) {
+    /* 体を板のようにまっすぐ、つま先が支点。手は床の同じ所に置いたまま、ひじを曲げて胸を下ろす */
+    const p = ease(t), ua = .27, fa = .27;
+    const L0 = 70 * D, lean = (70 + p * 13) * D;
+    const hy = l => .07 + .84 * Math.cos(l);
+    const S = l => ({y: hy(l) + .48 * Math.cos(l), z: -.4 + .48 * Math.sin(l)});
+    const s0 = S(L0), s1 = S(lean), H = {y: .06, z: s0.z + .02};
+    hip.rotation.x = lean; hip.position.set(0, hy(lean), -.4);
+    [LL, RL].forEach((l, i) => { l.hp.rotation.z = (i ? -1 : 1) * 3 * D; l.an.rotation.x = -70 * D; });
+    neck.rotation.x = -55 * D;
+    const dy = H.y - s1.y, dz = H.z - s1.z, d = Math.min(ua + fa - .001, Math.hypot(dy, dz));
+    const phi = Math.atan2(-dz, -dy), al = Math.acos((ua * ua + d * d - fa * fa) / (2 * ua * d));
+    const tu = phi + al, E = {y: s1.y - ua * Math.cos(tu), z: s1.z - ua * Math.sin(tu)};
+    const tf = Math.atan2(-(H.z - E.z), -(H.y - E.y));
+    [LA, RA].forEach((a, i) => { a.sh.rotation.x = tu - lean; a.el.rotation.x = tf - tu; a.sh.rotation.z = (i ? -1 : 1) * 10 * D; });
+  },
+  jj(t) {
+    const p = ease(t);
+    LA.sh.rotation.z = (10 + p * 160) * D; RA.sh.rotation.z = -(10 + p * 160) * D;
+    LA.el.rotation.z = p * 10 * D; RA.el.rotation.z = -p * 10 * D;
+    LL.hp.rotation.z = p * 18 * D; RL.hp.rotation.z = -p * 18 * D;
+    [LL, RL].forEach(l => { l.kn.rotation.x = 8 * D; l.hp.rotation.x = -4 * D; });
+    hip.position.y = .9 + Math.sin(Math.PI * ((t * 2) % 1)) * .06;
+  },
+  knee(t) {
+    const a = ease(t < .5 ? t * 2 : 0), b = ease(t >= .5 ? (t - .5) * 2 : 0);
+    [[LL, a], [RL, b]].forEach(([l, p]) => { l.hp.rotation.x = -p * 95 * D; l.kn.rotation.x = p * 100 * D; l.an.rotation.x = p * 20 * D; });
+    [[LA, b], [RA, a]].forEach(([s, p]) => { s.sh.rotation.x = -p * 70 * D + (1 - p) * 25 * D; s.el.rotation.x = -80 * D; });
+    hip.position.y = .9 + Math.abs(Math.sin(Math.PI * 2 * t)) * .03;
+    spine.rotation.x = 4 * D;
+  },
+  tsuki(t) {
+    /* 騎馬立ち（腰を落とす）で、左右交互に突く。止める時間をとって踊りに見せない */
+    const ph = t < .5 ? t * 2 : (t - .5) * 2;
+    const k = Math.min(1, ph / .25); // 速く出して
+    const hold = ph < .65 ? k : Math.max(0, 1 - (ph - .65) / .35); // 止めて、引く
+    const lFwd = t < .5 ? hold : 0, rFwd = t >= .5 ? hold : 0;
+    [LL, RL].forEach((l, i) => { l.hp.rotation.z = (i ? -1 : 1) * 30 * D; l.hp.rotation.x = -35 * D; l.kn.rotation.x = 55 * D; l.an.rotation.x = -10 * D; });
+    hip.position.y = .78;
+    function punch(a, f, s) {
+      /* 引き手：ひじを後ろ、こぶしは腰 → 突き：肩の高さでまっすぐ前 */
+      a.sh.rotation.x = (35 - f * 125) * D; a.sh.rotation.z = s * (8 - f * 12) * D;
+      a.el.rotation.x = -(110 - f * 110) * D;
+    }
+    punch(LA, lFwd, 1); punch(RA, rFwd, -1);
+    spine.rotation.y = (lFwd - rFwd) * 10 * D;
+  }
+};
+function sizeCoach() { const w = c3.clientWidth, h = c3.clientHeight; if (w && h) { R.setSize(w, h, false); CAM.aspect = w / h; CAM.updateProjectionMatrix(); } }
+let t0 = performance.now(), curEx = null;
+function frame3d(now) {
+  requestAnimationFrame(frame3d);
+  if (!curEx) return;
+  const t = ((now - t0) / 1000 / curEx.tempo) % 1;
+  reset(); POSES[curEx.id](t);
+  const yaw = view.yaw;
+  const cz = view.cz || 0;
+  CAM.position.set(Math.sin(yaw) * view.d, view.y + .5, cz + Math.cos(yaw) * view.d);
+  CAM.lookAt(0, view.y, cz);
+  R.render(SC, CAM);
+}
+requestAnimationFrame(frame3d);
+
+/* ========== カメラで回数を数える ========== */
+const P = {NOSE: 0, LS: 11, RS: 12, LE: 13, RE: 14, LW: 15, RW: 16, LH: 23, RH: 24, LK: 25, RK: 26, LA: 27, RA: 28};
+const vis = (L, ...ix) => ix.every(i => L[i] && (L[i].visibility ?? 1) > .5);
+function ang(a, b, c) {
+  const v1 = [a.x - b.x, a.y - b.y], v2 = [c.x - b.x, c.y - b.y];
+  const d = Math.hypot(...v1) * Math.hypot(...v2); if (!d) return 180;
+  return Math.acos(Math.max(-1, Math.min(1, (v1[0] * v2[0] + v1[1] * v2[1]) / d))) / D;
+}
+const clamp = v => Math.max(0, Math.min(1, v));
+/* 深さ 0＝立った形、1＝しっかり深い。 片側ずつ数える種目は [左, 右] を返す */
+const DEPTH = {
+  squat(L) {
+    const s = [];
+    if (vis(L, P.LH, P.LK, P.LA)) s.push(ang(L[P.LH], L[P.LK], L[P.LA]));
+    if (vis(L, P.RH, P.RK, P.RA)) s.push(ang(L[P.RH], L[P.RK], L[P.RA]));
+    if (!s.length) return null;
+    return clamp((165 - Math.min(...s)) / (165 - 95));
+  },
+  push(L) {
+    const s = [];
+    if (vis(L, P.LS, P.LE, P.LW)) s.push(ang(L[P.LS], L[P.LE], L[P.LW]));
+    if (vis(L, P.RS, P.RE, P.RW)) s.push(ang(L[P.RS], L[P.RE], L[P.RW]));
+    if (!s.length) return null;
+    return clamp((158 - Math.min(...s)) / (158 - 88));
+  },
+  jj(L) {
+    if (!vis(L, P.LS, P.RS, P.LW, P.RW, P.LA, P.RA, P.NOSE)) return null;
+    const sw = Math.abs(L[P.LS].x - L[P.RS].x) || .1;
+    const shY = (L[P.LS].y + L[P.RS].y) / 2, wY = (L[P.LW].y + L[P.RW].y) / 2;
+    const hand = clamp((shY - wY) / (shY - L[P.NOSE].y + sw * .9)); // 頭の上で1
+    const feet = clamp((Math.abs(L[P.LA].x - L[P.RA].x) / sw - 1) / .7);
+    return Math.min(hand, feet * 1.05);
+  },
+  knee(L) {
+    const one = (h, k) => { if (!vis(L, h, k)) return 0; const thigh = Math.abs(L[P.LH].y - L[P.LK].y) || .15; return clamp((L[h].y + thigh - L[k].y) / thigh / 1.0 - .05); };
+    if (!vis(L, P.LH, P.RH)) return null;
+    return [one(P.LH, P.LK), one(P.RH, P.RK)];
+  },
+  tsuki(L) {
+    const one = (s, e, w) => { if (!vis(L, s, e, w)) return 0; const a = ang(L[s], L[e], L[w]); const lvl = Math.abs(L[w].y - L[s].y) < .12; return lvl ? clamp((a - 95) / (168 - 95)) : clamp((a - 95) / (168 - 95)) * .6; };
+    if (!vis(L, P.LS, P.RS)) return null;
+    return [one(P.LS, P.LE, P.LW), one(P.RS, P.RE, P.RW)];
+  }
+};
+/* 1回の数え方：深さが 0.35 を超えたら「動き出した」、0.15 より戻ったら1回終わり。
+   その間の一番深い所が 0.85 以上なら合格の1回、届かなければ浅い回（数えない） */
+function counter() { return {down: false, max: 0}; }
+function step(c, d) {
+  if (!c.down && d > .35) { c.down = true; c.max = d; }
+  else if (c.down) { c.max = Math.max(c.max, d); if (d < .15) { c.down = false; return c.max >= .85 ? 'good' : 'shallow'; } }
+  return null;
+}
+
+/* ========== 練習の流れ ========== */
+let pose = null, camOn = false, running = false, S = null, ctr = [], lastLm = null;
+const ov = $('ov'), ox = ov.getContext('2d');
+function openView(e) { view = e.id === 'push' ? {y: .3, d: 3.4, yaw: 1.4, cz: -.45} : e.id === 'tsuki' ? {y: .75, d: 3.4, yaw: 1.1} : {y: .7, d: 3.6, yaw: e.id === 'squat' ? .9 : .35}; }
+function openRun(e) {
+  curEx = e; t0 = performance.now();
+  openView(e);
+  const lv = lvOf(e.id);
+  $('hudName').textContent = `${e.ic} ${e.nm}　Lv.${lv}`;
+  $('hudTg').textContent = `${e.sec}秒で ${target(e, lv)}回が合格`;
+  $('count').textContent = '0'; $('rest').textContent = '';
+  $('ringT').textContent = e.sec; $('ringArc').style.strokeDashoffset = 0;
+  $('guide').style.display = 'block'; $('guide').textContent = e.how;
+  $('startBtn').disabled = false; $('startBtn').textContent = 'スタート';
+  $('run').classList.add('on');
+  requestAnimationFrame(sizeCoach);
+  startCam();
+}
+async function startCam() {
+  if (camOn) return;
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({video: {facingMode: 'user', width: {ideal: 640}, height: {ideal: 480}}, audio: false});
+    $('cam').srcObject = st; await $('cam').play(); camOn = true;
+    if (!pose && window.Pose) {
+      pose = new Pose({locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/pose@0.5.1675469404/' + f});
+      pose.setOptions({modelComplexity: 1, smoothLandmarks: true, enableSegmentation: false, minDetectionConfidence: .5, minTrackingConfidence: .5});
+      pose.onResults(onPose);
+    }
+    loop();
+  } catch (err) {
+    $('guide').textContent = 'カメラが使えません。スマホの設定で、この画面にカメラを許可してください。';
+  }
+}
+let busy = false;
+async function loop() {
+  if (!camOn) return;
+  const v = $('cam');
+  if (pose && !busy && v.readyState >= 2) { busy = true; try { await pose.send({image: v}); } catch (e) {} busy = false; }
+  requestAnimationFrame(loop);
+}
+const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [12, 24], [23, 24], [23, 25], [25, 27], [24, 26], [26, 28]];
+function onPose(r) {
+  const v = $('cam');
+  ov.width = ov.clientWidth * devicePixelRatio; ov.height = ov.clientHeight * devicePixelRatio;
+  ox.clearRect(0, 0, ov.width, ov.height);
+  const L = r.poseLandmarks; lastLm = L;
+  if (!L) return;
+  /* 映像は object-fit:cover なので、同じ切り取り方で骨を重ねる */
+  const vw = v.videoWidth || 640, vh = v.videoHeight || 480, s = Math.max(ov.width / vw, ov.height / vh);
+  const dx = (ov.width - vw * s) / 2, dy = (ov.height - vh * s) / 2;
+  const X = p => dx + p.x * vw * s, Y = p => dy + p.y * vh * s;
+  ox.lineWidth = 7 * devicePixelRatio; ox.lineCap = 'round'; ox.strokeStyle = 'rgba(93,240,122,.85)';
+  BONES.forEach(([a, b]) => { if (vis(L, a, b)) { ox.beginPath(); ox.moveTo(X(L[a]), Y(L[a])); ox.lineTo(X(L[b]), Y(L[b])); ox.stroke(); } });
+  ox.fillStyle = '#fff';
+  [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28].forEach(i => { if (vis(L, i)) { ox.beginPath(); ox.arc(X(L[i]), Y(L[i]), 6 * devicePixelRatio, 0, 7); ox.fill(); } });
+  if (!running) { $('guide').style.display = 'block'; return; }
+  const d = DEPTH[curEx.id](L);
+  if (d == null) { flash('体ぜんぶを映して！'); return; }
+  const ds = Array.isArray(d) ? d : [d];
+  ds.forEach((x, i) => { const res = step(ctr[i], x); if (res) onRep(res); });
+  /* 深さのメーター（画面の左はし） */
+  const m = Math.max(...ds), H = ov.height * .4, x0 = 18 * devicePixelRatio, y0 = ov.height * .3;
+  ox.fillStyle = 'rgba(0,0,0,.5)'; ox.fillRect(x0, y0, 22 * devicePixelRatio, H);
+  ox.fillStyle = m >= .85 ? '#5df07a' : '#ffcf3a'; ox.fillRect(x0, y0 + H * (1 - m), 22 * devicePixelRatio, H * m);
+  ox.fillStyle = '#fff'; ox.fillRect(x0 - 4, y0 + H * .15, 30 * devicePixelRatio, 3 * devicePixelRatio);
+}
+function onRep(kind) {
+  if (kind === 'shallow') { S.shallow++; flash('浅い！ノーカン'); if (performance.now() - S.lastTalk > 2500) { speak(pick(LINES.shallow), 1.2, true); S.lastTalk = performance.now(); } return; }
+  S.good++;
+  $('count').textContent = S.good;
+  $('count').animate([{transform: 'scale(1.25)'}, {transform: 'scale(1)'}], {duration: 220});
+  const left = S.tg - S.good;
+  $('rest').textContent = left > 0 ? `合格まで あと${left}回` : '合格ライン突破！上乗せだ！';
+  const now = performance.now(), quiet = now - S.lastTalk > 1400;
+  if (left === 0) { speak(pick(LINES.clear), 1.2, true); S.lastTalk = now; }
+  else if ([10, 5, 3, 2, 1].includes(left) && quiet) { speak(pick(LINES.left(left)), 1.25, true); S.lastTalk = now; }
+  else if (S.good % 5 === 0 && quiet) { speak(S.good + '回！' + pick(LINES.combo), 1.25); S.lastTalk = now; }
+}
+function countdown(n, done) {
+  const b = $('big3'); b.style.display = 'grid';
+  const go = k => { if (!S) return; if (k === 0) { b.textContent = 'GO'; b.textContent = 'スタート'; b.style.fontSize = '80px'; speak('スタート！', 1.1, true); setTimeout(() => { b.style.display = 'none'; b.style.fontSize = ''; done(); }, 500); return; } b.textContent = k; speak(String(k), 1, true); setTimeout(() => go(k - 1), 1000); };
+  go(n);
+}
+$('startBtn').onclick = () => {
+  if (running || S) return;
+  const e = curEx, lv = lvOf(e.id);
+  S = {ex: e, lv, tg: target(e, lv), good: 0, shallow: 0, lastTalk: 0, half: false, l10: false};
+  ctr = [counter(), counter()];
+  $('guide').style.display = 'none'; $('startBtn').disabled = true; $('startBtn').textContent = '計測中…';
+  $('rest').textContent = `合格まで あと${S.tg}回`;
+  speak(pick(LINES.start), 1.2, true);
+  setTimeout(() => countdown(3, () => {
+    if (!S) return;
+    running = true; S.t = performance.now();
+    S.iv = setInterval(() => {
+      const el = (performance.now() - S.t) / 1000, rest = Math.max(0, e.sec - el);
+      $('ringT').textContent = Math.ceil(rest);
+      $('ringArc').style.strokeDashoffset = 276.5 * (1 - rest / e.sec);
+      if (!S.half && el >= e.sec / 2) { S.half = true; if (performance.now() - S.lastTalk > 1200) speak(pick(LINES.half), 1.2); }
+      if (!S.l10 && rest <= 10) { S.l10 = true; speak(pick(LINES.last10), 1.25, true); S.lastTalk = performance.now(); }
+      if (rest <= 0) finish();
+    }, 200);
+  }), 1200);
+};
+$('stopBtn').onclick = () => { if (S && S.iv) clearInterval(S.iv); S = null; running = false; closeRun(); show('home'); drawList(); };
+function closeRun() {
+  speechSynthesis && speechSynthesis.cancel();
+  $('run').classList.remove('on'); $('big3').style.display = 'none';
+  const st = $('cam').srcObject; if (st) st.getTracks().forEach(t => t.stop());
+  $('cam').srcObject = null; camOn = false; curEx = null;
+}
+function finish() {
+  clearInterval(S.iv); running = false;
+  const r = S; S = null;
+  const pass = r.good >= r.tg;
+  const d = load(); d.log = d.log || []; d.lv = d.lv || {};
+  const prev = d.log.filter(x => x.ex === r.ex.id).slice(-1)[0];
+  const rec = {ex: r.ex.id, at: Date.now(), lv: r.lv, tg: r.tg, good: r.good, shallow: r.shallow, pass};
+  d.log.push(rec); if (d.log.length > 2000) d.log = d.log.slice(-2000);
+  let up = false;
+  if (pass && r.lv < 15) { d.lv[r.ex.id] = r.lv + 1; up = true; }
+  save(d);
+  speak(pass ? pick(LINES.pass) + (up ? `レベル${r.lv + 1}に上がった！` : '') : pick(LINES.fail(r.tg - r.good)), 1.15, true);
+  const ex = r.ex;
+  closeRun();
+  const diff = prev ? r.good - prev.good : null;
+  const rate = r.good + r.shallow ? Math.round(r.good / (r.good + r.shallow) * 100) : 0;
+  $('resBox').innerHTML = `<div style="font-size:22px;font-weight:800">${ex.ic} ${esc(ex.nm)}　Lv.${r.lv}</div>
+    <div class="n">${r.good}<span style="font-size:32px">回</span></div>
+    <div style="font-size:24px;font-weight:900;color:${pass ? 'var(--acc)' : 'var(--acc2)'}">${pass ? '合格！' : `合格まであと${r.tg - r.good}回`}</div>
+    <div class="row"><span class="pill">目標 ${r.tg}回</span>${diff == null ? '<span class="pill">はじめての記録</span>' : `<span class="pill ${diff >= 0 ? 'up' : 'ng'}">前回より ${diff >= 0 ? '+' : ''}${diff}回</span>`}<span class="pill ${r.shallow ? 'ng' : 'up'}">浅い回 ${r.shallow}回</span><span class="pill">きれいな回 ${rate}%</span></div>
+    ${up ? `<div class="lvup">🎉 レベル${r.lv + 1}に上がった！</div>` : r.lv >= 15 && pass ? '<div class="lvup">👑 最高レベル！</div>' : ''}`;
+  $('again').onclick = () => openRun(ex);
+  show('result');
+}
+
+/* ========== 成長レポート ========== */
+const PARTS = {
+  shoulder: [[30, 52, 16, 14], [74, 52, 16, 14]], chest: [[42, 50, 36, 26]], belly: [[44, 78, 32, 30]],
+  arm: [[22, 66, 12, 46], [86, 66, 12, 46]], thigh: [[38, 112, 19, 50], [63, 112, 19, 50]], shin: [[40, 166, 15, 52], [65, 166, 15, 52]]
+};
+const PARTNM = {shoulder: '肩', chest: '胸', belly: 'おなか', arm: '腕', thigh: '太もも', shin: 'ふくらはぎ'};
+function heat(v) { // 0..1 → オレンジ→黄緑→緑
+  const a = [255, 138, 61], b = [200, 230, 74], c = [61, 255, 110];
+  const m = (x, y, t) => x.map((q, i) => Math.round(q + (y[i] - q) * t));
+  const col = v < .5 ? m(a, b, v * 2) : m(b, c, (v - .5) * 2);
+  return `rgb(${col.join(',')})`;
+}
+function drawReport() {
+  const d = load(), log = d.log || [];
+  $('repTitle').textContent = (fam.length > 1 ? me + 'の' : '') + '成長レポート';
+  const week = Date.now() - 7 * 864e5, vol = {};
+  Object.keys(PARTS).forEach(k => vol[k] = 0);
+  log.filter(r => r.at >= week).forEach(r => { const e = EX.find(x => x.id === r.ex); if (e) Object.entries(e.parts).forEach(([k, w]) => vol[k] += r.good * w); });
+  const mx = Math.max(60, ...Object.values(vol));
+  let svg = `<circle cx="60" cy="24" r="17" fill="#2a4536"/><rect x="54" y="40" width="12" height="10" fill="#2a4536"/>`;
+  Object.entries(PARTS).forEach(([k, rs]) => rs.forEach(([x, y, w, h]) => {
+    svg += `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(w, h) / 2.2}" fill="${heat(vol[k] / mx)}"><title>${PARTNM[k]}</title></rect>`;
+  }));
+  $('bodySvg').innerHTML = svg;
+  const ranked = Object.entries(vol).sort((a, b) => b[1] - a[1]);
+  $('bodyTxt').innerHTML = log.length
+    ? `よく鍛えた所：<b style="color:var(--acc)">${PARTNM[ranked[0][0]]}</b><br>足りない所：<b style="color:#ff8a3d">${PARTNM[ranked[ranked.length - 1][0]]}</b><br><span class="sub">${ranked[ranked.length - 1][1] === 0 ? 'まだ1回もやっていない所があるよ' : '少ない所の種目を足そう'}</span>`
+    : 'まだ記録がありません。1回やってみよう！';
+  $('repList').innerHTML = '';
+  EX.forEach(e => {
+    const rs = log.filter(r => r.ex === e.id), lv = lvOf(e.id);
+    const last = rs.slice(-1)[0], first = rs[0], best = rs.reduce((m, r) => Math.max(m, r.good), 0);
+    const pts = rs.slice(-12);
+    let sp = '';
+    if (pts.length) {
+      const hi = Math.max(...pts.map(r => Math.max(r.good, r.tg)), 1), w = 300 / Math.max(1, pts.length);
+      pts.forEach((r, i) => { const h = r.good / hi * 54; sp += `<rect x="${i * w + 3}" y="${60 - h}" width="${w - 6}" height="${h}" rx="4" fill="${r.pass ? '#5df07a' : '#ffcf3a'}"/>`; });
+    }
+    const shallowAll = rs.reduce((s, r) => s + r.shallow, 0), goodAll = rs.reduce((s, r) => s + r.good, 0);
+    const div = document.createElement('div'); div.className = 'rc';
+    div.innerHTML = `<b>${e.ic} ${e.nm}</b> <span class="pill" style="float:right">Lv.${lv}/15</span>
+      <div class="lvbar"><i style="width:${lv / 15 * 100}%"></i></div>
+      ${rs.length ? `<svg class="spark" viewBox="0 0 300 62" preserveAspectRatio="none">${sp}</svg>
+      <div class="sub">さいご ${last.good}回・いちばん ${best}回${first !== last ? `・はじめより <b style="color:var(--acc);white-space:nowrap">${last.good - first.good >= 0 ? '+' : ''}${last.good - first.good}回</b>` : ''}</div>
+      <div class="sub">きれいな回 ${goodAll + shallowAll ? Math.round(goodAll / (goodAll + shallowAll) * 100) : 0}%（浅い回は数えていません）</div>`
+      : '<div class="sub">まだ記録なし</div>'}`;
+    $('repList').appendChild(div);
+  });
+}
+$('goRep').onclick = $('toRep').onclick = () => { drawReport(); show('report'); };
+$('repBack').onclick = $('toHome').onclick = () => { drawList(); show('home'); };
+addEventListener('resize', sizeCoach);
+drawWho(); drawList();
+if (location.hash === '#rep') { drawReport(); show('report'); }
+window.__kz = {EX, POSES, openRun, DEPTH, step, counter, renderAt(id, t) { curEx = EX.find(x => x.id === id); openView(curEx); t0 = performance.now() - t * curEx.tempo * 1000; }};
+</script>
+</body>
+</html>
