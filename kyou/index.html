@@ -39,7 +39,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;
 .warn{background:#3a1015;border-radius:14px;padding:10px 12px;font-size:15px;margin-top:12px}
 </style>
 <script>/* いつも最新を出す：スマホに古い画面が残っていたら、新しい版を取り直す（2026-12-19） */
-(function(){const V='202612191441';try{fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);if(m&&m[1]!==V){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}catch(e){}})();</script>
+(function(){const V='202612191705';try{fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);if(m&&m[1]!==V){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}catch(e){}})();</script>
 </head>
 <body>
 <header><h1>今日の追い込み 2時間 ⭐ ステージ全クリアをめざせ</h1><p>形の子・組手の子 いっしょに回す。最後の1時間（形・組手）の前まで。</p></header>
@@ -220,7 +220,7 @@ function tick(){if(!run)return;left=(endAt-Date.now())/1000;const s=S[i];
   if(s.type==='rest'&&s.t>=60&&left>20&&left<s.t-8&&Date.now()>=funAt){funAt=Date.now()+35000+Math.random()*10000;speak(pick(Math.random()<.4?(WHO==='a'?TEASE.a:WHO==='b'?TEASE.b:TEASE.c):FUN))}
   if(s.type==='work'&&s.t>=40&&!s.sig&&Math.abs(left-10)<.3&&lastSpoken!==i+':ten'){lastSpoken=i+':ten';speak(pick(['ラスト10秒！ここで伸びる！','あと10秒！全部出せ！','10秒！いちばん大事な10秒だ！']));cheerAt=Date.now()+8000}
   if(s.sig&&left>3&&left<s.t-4){if(!sigAt)sigAt=Date.now()+5000+Math.random()*4000;if(Date.now()>=sigAt){sigAt=Date.now()+5000+Math.random()*4000;speak('はい！');beep()}}else sigAt=0;
-  if(left<=0){if(i<S.length-1){enter(i+1)}else{run=false;left=0;$('go').textContent='▶ もう一度';speak('全部おわり！おつかれ！');releaseLock()}}
+  if(left<=0){if(i<S.length-1){enter(i+1)}else{finish()}}
   show()}
 async function getLock(){try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen')}catch(e){}}
 function releaseLock(){try{lock&&lock.release();lock=null}catch(e){}}
@@ -233,6 +233,27 @@ $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔊 声：オン
 $('list').onclick=e=>{const d=e.target.closest('[data-k]');if(!d)return;enter(+d.dataset.k);if(!run)left=S[i].t;show()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run)getLock()});
 window._dbg={A,poseAt,drawFig};window._jump=k=>{enter(k);left=S[i].t;show()};window._anims=()=>[...new Set(S.flatMap(s=>[s.an,s.bn]))];window._S=S;window._pos=s=>posOf(s);window._nm=s=>nameOf(s);window._say=s=>sayOf(s);
+/* 最後のおわり方（2026-12-19 勝江さん「最後がおかしくなってちゃんとおわらなかった」）と、ごほうびのくじ2枚（「くじ2枚引かせてやれ」） */
+function finish(){run=false;left=0;i=S.length-1;$('go').textContent='▶ もう一度';releaseLock();show();$('time').textContent='0:00';$('bar').style.width='100%';
+  $('stars').textContent='⭐'.repeat(STG.length)+' '+STG.length+'/'+STG.length+' 全クリア！';document.querySelectorAll('#list div').forEach(d=>d.className='done');
+  speak('全部おわり！2時間、最後までやりきった！全クリアだ！ごほうびのくじを2枚引け！');openKuji()}
+/* その日だけ当たりを決めておく（2026-12-19 勝江さん「今回の2枚は2人共好きなおやつと好きな飲み物」） */
+const FIXED={'2026-12-19':['🍬 好きなおやつ1つ','🥤 好きな飲み物1本']};
+const PRIZE=['🍦 アイス1個','🍬 好きなおやつ1つ','🍛 今日の晩ごはんのリクエスト権','🎮 ゲーム30分のばし','💆 パパが肩もみ3分','🛁 お風呂、一番乗り','😂 パパが変顔をする','💪 パパが腕立て10回','🎤 パパが歌を1曲うたう','🛌 明日の朝、10分ねぼうOK','🥤 好きな飲み物1本','🏆 大当たり！好きなもの1つ（パパと相談）'];
+function kujiKey(){return 'kuji_'+new Date().toISOString().slice(0,10)+'_'+(WHO||'x')}
+function openKuji(){let got=[];try{got=JSON.parse(localStorage.getItem(kujiKey())||'[]')}catch(e){}
+  let o=document.getElementById('kuji');if(!o){o=document.createElement('div');o.id='kuji';document.body.appendChild(o)}
+  o.style.cssText='position:fixed;inset:0;background:rgba(10,10,20,.94);z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;color:#fff;text-align:center;overflow:auto';
+  o.innerHTML='<div style="font-size:64px">🎉</div><div style="font-size:30px;font-weight:900;margin:6px 0">全クリア！</div><div style="font-size:20px;margin-bottom:14px">ごほうびのくじを <b style="color:#ffd60a">2枚</b> 引こう</div><div id="kc" style="display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;max-width:420px"></div><div id="kr" style="margin-top:16px;font-size:22px;font-weight:900;color:#ffd60a;min-height:60px"></div><button id="kx" style="margin-top:10px;font-size:20px;padding:14px 26px;border-radius:14px;border:0;background:#444;color:#fff">とじる</button>';
+  const kc=o.querySelector('#kc');const box=[...PRIZE].sort(()=>Math.random()-.5).slice(0,6);
+  const res=()=>{o.querySelector('#kr').innerHTML=got.map((g,k)=>(k+1)+'枚目：'+g).join('<br>')+(got.length>=2?'<div style="font-size:17px;color:#fff;margin-top:8px">パパにこの画面を見せよう！</div>':'')};
+  box.forEach((pz0,k)=>{let pz=pz0;const c=document.createElement('button');c.style.cssText='height:120px;border-radius:16px;border:4px solid #ffd60a;background:#c8102e;color:#fff;font-size:44px;font-weight:900;transition:transform .5s';c.textContent='？';
+    c.onclick=()=>{if(got.length>=2||c.dataset.o)return;const fx=FIXED[new Date().toISOString().slice(0,10)];if(fx)pz=fx[got.length];c.dataset.o=1;c.style.transform='rotateY(360deg) scale(1.08)';setTimeout(()=>{c.style.background='#fff';c.style.color='#222';c.style.fontSize='19px';c.textContent=pz},250);got.push(pz);try{localStorage.setItem(kujiKey(),JSON.stringify(got))}catch(e){}
+      speak((got.length===1?'1枚目は、':'2枚目は、')+pz.replace(/^\S+ /,'')+'！'+(got.length===2?'おめでとう！':'もう1枚！'));res()};
+    kc.appendChild(c)});
+  if(got.length>=2){kc.innerHTML='<div style="grid-column:1/3;font-size:18px">今日のくじはもう引いたよ</div>'}
+  res();o.querySelector('#kx').onclick=()=>o.remove()}
+if(new URLSearchParams(location.search).get('kuji')){setTimeout(()=>{finish()},300)}
 drawList();show();setInterval(tick,200);
 }
 </script>
