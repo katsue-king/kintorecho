@@ -102,6 +102,7 @@ header p{margin:2px 0 0;color:#c9d0d6;font-size:15px}
       <option>チャタンヤラクーサンクー</option><option>ニーパイポー</option><option>バッサイダイ</option><option>平安五段</option><option>セイエンチン</option>
     </select>
     <p id="refInfo" style="margin:6px 2px;font-size:16px"></p>
+    <div id="refVids"></div>
   </div>
 </div>
 <div class="card">
@@ -338,7 +339,15 @@ let savedRef=null,legacyRef=null,refRaw=null;
 const r3=x=>Math.round(x*1000)/1000;
 function packRef(R){return JSON.stringify({v:2,fps:R.fps,W:R.meta.W,H:R.meta.H,f:R.frames.map(f=>f.gap?[r3(f.t)]:[r3(f.t),f.lm.map(p=>p.map(r3)),f.w.map(p=>p.map(r3))])})}
 function unpackRef(o){const frames=o.f.map(a=>a.length>1?{t:a[0],lm:a[1],w:a[2]}:{t:a[0],lm:null,w:null});return compute(frames,{fps:o.fps,W:o.W,H:o.H,dur:frames.length/o.fps})}
-async function loadRef(){
+/* 形ごとの見本の動画（2026-12-19 勝江さんの指示：世界レベルの選手の見本） */
+const VIDS={
+ 'チャタンヤラクーサンクー':[['宇佐美里香（2012年 世界選手権）','https://www.youtube.com/watch?v=iiiznDpoapQ']],
+ 'ニーパイポー':[['アントニオ・ディアス（世界王者）','https://www.youtube.com/watch?v=Hi72pDtnBZo'],['グエン・ホアン・ガン（2008年 世界王者）','https://www.youtube.com/watch?v=wnQsxAOeGzA']],
+ 'バッサイダイ':[['アントニオ・ディアス（世界王者）','https://www.youtube.com/watch?v=TO5DgGpcgyY']],
+ '平安五段':[['全空連の公式（糸東流）','https://www.youtube.com/watch?v=-INvMDY9Els']],
+ 'セイエンチン':[['宇佐美里香（2012年 世界選手権）','https://www.youtube.com/watch?v=H4y3imw3o10'],['アントニオ・ディアス（2012年 世界選手権）','https://www.youtube.com/watch?v=mEA6afLVU5Q']]};
+function drawVids(){const v=VIDS[$('kataSel').value]||[];$('refVids').innerHTML=v.length?'<div style="background:var(--bg);border-radius:14px;padding:10px 12px;margin-top:6px"><b style="font-size:17px">▶ 見本の動画</b>'+v.map(([n,u])=>'<a href="'+u+'" target="_blank" rel="noopener" style="display:flex;align-items:center;min-height:52px;margin-top:8px;padding:0 14px;border-radius:12px;background:#c8102e;color:#fff;font-weight:800;text-decoration:none">'+esc(n)+'</a>').join('')+'<p class="note" style="margin:8px 0 0">お手本にするとき：動画を流しながらスマホの画面収録で録る → この下の「お手本の動画」で、録った動画を選ぶ。一度入れれば、次からはこの形のお手本として覚えています。</p></div>':''}
+async function loadRef(){drawVids();
   const nm=$('kataSel').value;savedRef=null;legacyRef=null;refRaw=null;
   try{refRaw=localStorage.getItem('otehon2:'+nm);if(refRaw)savedRef=unpackRef(JSON.parse(refRaw))}catch(e){savedRef=null}
   if(!savedRef){try{const s=localStorage.getItem('otehon:'+nm);if(s)legacyRef=JSON.parse(s).d}catch(e){}
