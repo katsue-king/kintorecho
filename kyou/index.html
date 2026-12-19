@@ -39,7 +39,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;
 .warn{background:#3a1015;border-radius:14px;padding:10px 12px;font-size:15px;margin-top:12px}
 </style>
 <script>/* いつも最新を出す：スマホに古い画面が残っていたら、新しい版を取り直す（2026-12-19） */
-(function(){const V='202612191439';try{fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);if(m&&m[1]!==V){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}catch(e){}})();</script>
+(function(){const V='202612191441';try{fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);if(m&&m[1]!==V){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}catch(e){}})();</script>
 </head>
 <body>
 <header><h1>今日の追い込み 2時間 ⭐ ステージ全クリアをめざせ</h1><p>形の子・組手の子 いっしょに回す。最後の1時間（形・組手）の前まで。</p></header>
@@ -199,21 +199,25 @@ const base=s=>s.sec.replace(/ .*/,'');const STG=[];S.forEach(s=>{if(base(s)!=='�
 /* 楽しませる声（2026-12-19 勝江さん「ほんとに声かけで楽しませてあげてね」）：ゲームのように経験値・レベル・ボス戦で数える */
 const CLEAR=['クリア！','よっしゃ、クリア！','ナイス、突破！','いいぞ、次のステージへ！','まだまだいける顔してるぞ！','今の、かっこよかった！','パーフェクト！','強くなる音が聞こえた！'];
 const FUN=['休みの時間も勝負。水をひと口、深呼吸3回！','パパとじゃんけん！負けた方はその場で手をたたく10回！','今までで一番きつかったのはどれ？パパに教えてあげて','次のステージはもっと面白いぞ。楽しみにしとけ！','笑顔で休む人が、最後に一番強い！','肩をぐるぐる回して、ほぐしておこう','ここまで来た自分に、拍手！','もう半分の山は越えた。景色がいいぞ！','お茶とお水、どっちが好き？ちゃんと飲んだ人がレベルアップ！','となりを見て。一緒にがんばってる仲間がいるぞ！'];
+/* いじりの声（2026-12-19 勝江さん「2人共いじりたおしてね」）：姉弟の張り合いとパパねた。見た目・体重はいじらない */
+const TEASE={a:['あれ？弟の方が速くない？','お姉ちゃん、今ちょっとサボったでしょ。スマホは見てるぞ','その顔、ぜんぜんきつそうじゃないな。もっといけるな？','弟に「お姉ちゃん遅い」って言われるぞ！','形は美しいのに、走るとペンギンみたいだぞ！','今のため息、パパに聞こえてるぞ','中学生の本気、まだ見せてもらってないなあ','弟が「楽勝」って言ってたぞ。ほんとかな？','スマホに顔ちかづけてもタイマーは減らないぞ','女王さま、休憩はまだですよ！'],
+ b:['お姉ちゃんの方が速いって、本当？','おっと、腰が上がってるぞ。おじいちゃんか！','足が止まった！そこ、地面に根っこ生えてる？','小4のエース、まだ本気出してないだけだよな？','お姉ちゃんに「弟、遅すぎ」って言われるぞ！','今のあくび？試合中にあくびする人いるか！','その蹴り、パパでもよけられるぞ！','あごが上がってる！空に何か見えた？','ゲームの時はあんなに指が速いのに！','お姉ちゃんが「ひなりはもうバテた」って言ってたぞ'],
+ c:['パパの若いころはもっと速かった。たぶんな','パパ、今ちょっと笑ってたぞ。見られてるぞ','先生に今の動画見せたら、なんて言うかなあ','おいおい、そのスピードじゃ、かめに負けるぞ！','いい汗！そのTシャツ、今日しぼれるぞ']};
 const BOSS=['ボス戦だ！','ボスが動いた！もっと速く！','効いてるぞ！','ボスがひるんだ！','あと一撃！'];
 const CHEER={a:['キレ！もっとキレ！','極めでピタッ！審判がうなるぞ','今の一本、世界レベル！','軸がぶれてない、いいぞ','ラストまで美しく！','その目つき、試合の顔だ！','形の女王、ここにあり！','会場がしーんとなる気迫だ！','金メダルの汗だ！','指先まで気持ちを入れろ！','いまの動き、先生がうなるぞ！','その一歩、ぶれてない！'],b:['実況です！ここから一気に加速！','今の踏み込み、相手は反応できない！','足が止まったら負けだ、動け！','残り時間、全部出し切れ！','チャンピオンの動きだ！','おーっと、まだ速くなる！','さあ、全少の決勝だと思え！','相手が見えてるか！先に動け！','ガンガン行け！止まったら負け！','この一本で優勝だ！','実況、もう追いつけません！','腰を落とせ、足を使え！'],c:['ここが勝負どころ！','ナイスファイト！','その汗、全部力になる！','きついのは強くなってる証拠！','あと少し！顔を上げろ！','パパが見てるぞ！','その調子、レベルアップ中！','きつい時に笑えたら本物！','経験値、ぐんぐんたまってる！','いいぞ、楽しくなってきた！']};
 let cheerAt=0;
 function stageMsg(k){const b0=base(S[k]);if(k===0||base(S[k-1])===b0||b0==='休み')return '';const n=STG.indexOf(b0)+1;const prev=STG.indexOf(base(S[k-1]))+1;return (prev>0?'ステージ'+prev+'クリア！':'')+'ステージ'+n+'、'+b0+'！'}
 function drawStars(){const n=STG.filter(b0=>S.slice(0,i).some(x=>base(x)===b0)&&!S.slice(i).some(x=>base(x)===b0)).length;$('stars').textContent=(n?'⭐'.repeat(n)+' '+n+'/'+STG.length:'')+(combo?'　Lv.'+(Math.floor(combo/5)+1):'')}
 let combo=0,funAt=0,lastFunI=-1;
-function clearMsg(k){const p=S[k-1];if(!p||p.type!=='work'||S[k].type==='work')return '';combo++;let m=pick(CLEAR);if(combo%5===0)m+='レベル'+(combo/5+1)+'にアップ！';return m}
+function clearMsg(k){const p=S[k-1];if(!p||p.type!=='work'||S[k].type==='work')return '';combo++;let m=pick(CLEAR);if(Math.random()<.3)m+=pick(WHO==='a'?['弟より先に終わったかな？','今のは余裕だったな？顔に書いてあるぞ']:WHO==='b'?['お姉ちゃんに勝ったかな？','今の、腰が高かったのは内緒にしといてやる']:['今のはまぐれじゃないよな？']);if(combo%5===0)m+='レベル'+(combo/5+1)+'にアップ！';return m}
 function bossMsg(s){const m=s.type==='work'&&/^タバタ/.test(s.sec)&&/全力 (\d)\/8/.exec(s.name);if(!m)return '';const k=+m[1];return k===1?'ボス戦！ボスの体力は8！':(k===8?'ボスの体力あと1！とどめだ！':'ボスの体力あと'+(9-k)+'！'+pick(BOSS))}
 function enter(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i].t;endAt=Date.now()+left*1000;funAt=Date.now()+20000;speak(clearMsg(i)+bossMsg(S[i])+stageMsg(i)+(S[i].pos0&&i===0?'スマホを'+S[i].pos0+'の、画面が見える所に置け。':'')+sayOf(S[i]));cheerAt=Date.now()+9000+Math.random()*5000;drawStars();show()}
 function tick(){if(!run)return;left=(endAt-Date.now())/1000;const s=S[i];
   const sl=Math.ceil(left);if(sl<=3&&sl>=1&&lastSpoken!==i+':'+sl&&s.t>=10){lastSpoken=i+':'+sl;if(s.t>=20)speak(String(sl));else beep()}
   if(s.t>=120&&Math.abs(left-s.t/2)<.3&&lastSpoken!==i+':half'){lastSpoken=i+':half';speak('半分！')}
   const nx=S[i+1];if(nx&&left<=15&&left>4&&lastSpoken!==i+':call'&&s.type){const nh=needOf(nx,'h')&&!needOf(s,'h'),nb=needOf(nx,'b')&&!needOf(s,'b'),np=posOf(nx);if(nh||nb||np){lastSpoken=i+':call';speak((np?'スマホを持って'+np+'へ。着いたら画面が見えるように置け。':'')+(nh?'次はパパが必要。パパを呼んで！':'')+(nb?'次はボールを使う。ボールを取って！':''))}}
-  if(s.type==='work'&&s.t>=40&&!s.sig&&left>6&&left<s.t-6&&Date.now()>=cheerAt){cheerAt=Date.now()+10000+Math.random()*6000;speak(pick(Math.random()<.6?(WHO==='a'?CHEER.a:WHO==='b'?CHEER.b:CHEER.c):CHEER.c))}
-  if(s.type==='rest'&&s.t>=60&&left>20&&left<s.t-8&&Date.now()>=funAt){funAt=Date.now()+35000+Math.random()*10000;speak(pick(FUN))}
+  if(s.type==='work'&&s.t>=40&&!s.sig&&left>6&&left<s.t-6&&Date.now()>=cheerAt){cheerAt=Date.now()+10000+Math.random()*6000;speak(pick(Math.random()<.4?(WHO==='a'?TEASE.a:WHO==='b'?TEASE.b:TEASE.c).concat(TEASE.c):Math.random()<.6?(WHO==='a'?CHEER.a:WHO==='b'?CHEER.b:CHEER.c):CHEER.c))}
+  if(s.type==='rest'&&s.t>=60&&left>20&&left<s.t-8&&Date.now()>=funAt){funAt=Date.now()+35000+Math.random()*10000;speak(pick(Math.random()<.4?(WHO==='a'?TEASE.a:WHO==='b'?TEASE.b:TEASE.c):FUN))}
   if(s.type==='work'&&s.t>=40&&!s.sig&&Math.abs(left-10)<.3&&lastSpoken!==i+':ten'){lastSpoken=i+':ten';speak(pick(['ラスト10秒！ここで伸びる！','あと10秒！全部出せ！','10秒！いちばん大事な10秒だ！']));cheerAt=Date.now()+8000}
   if(s.sig&&left>3&&left<s.t-4){if(!sigAt)sigAt=Date.now()+5000+Math.random()*4000;if(Date.now()>=sigAt){sigAt=Date.now()+5000+Math.random()*4000;speak('はい！');beep()}}else sigAt=0;
   if(left<=0){if(i<S.length-1){enter(i+1)}else{run=false;left=0;$('go').textContent='▶ もう一度';speak('全部おわり！おつかれ！');releaseLock()}}
