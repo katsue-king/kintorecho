@@ -80,7 +80,8 @@ header p{margin:2px 0 0;color:#c9d0d6;font-size:15px}
 .filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
 #vidName,#refName{font-size:15px;color:var(--sub);margin:6px 2px 0;overflow-wrap:anywhere}
 </style>
-<div class="card">
+<div class="card" id="autoWho" hidden style="font-size:19px;font-weight:700"></div>
+<div class="card" id="whoCard">
   <h2 style="font-size:22px">だれの動き？</h2>
   <div id="people" class="row"></div>
   <div class="row who" style="margin-top:12px">
@@ -296,6 +297,11 @@ let store={people:{},records:[],sel:''};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.people)store=Object.assign(store,s)}catch(e){}
 try{JSON.parse(localStorage.getItem('kt_family')||'[]').forEach(f=>{if(f.n&&!store.people[f.n])store.people[f.n]={h:'',w:''}})}catch(e){}
 if(!store.people[store.sel])store.sel=Object.keys(store.people)[0]||'';
+/* 筋トレ帳から渡された子どもの情報（2026-12-19 勝江さんの指示：名前・身長・体重を入れ直させない） */
+const QP=new URLSearchParams(location.search);let AUTO=null;
+if(QP.get('n')){AUTO={n:QP.get('n'),k:QP.get('k')||'',w:QP.get('w')||'',h:QP.get('h')||''};try{localStorage.setItem('ugoki_auto',JSON.stringify(AUTO))}catch(e){}}
+else{try{AUTO=JSON.parse(localStorage.getItem('ugoki_auto')||'null')}catch(e){}}
+if(AUTO){const p=store.people[AUTO.n]||(store.people[AUTO.n]={h:'',w:''});if(AUTO.w)p.w=AUTO.w;if(AUTO.h)p.h=AUTO.h;store.sel=AUTO.n}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const CMP0=$('cmpNone').innerHTML;
@@ -306,7 +312,7 @@ function drawPeople(){
   const names=Object.keys(store.people);
   $('people').innerHTML=names.map(n=>`<button class="chip" data-n="${esc(n)}" aria-pressed="${n===store.sel}">${esc(n)}</button>`).join('')+'<button class="chip" id="addP">＋ 名前</button>';
   const p=store.people[store.sel]||{};$('pH').value=p.h||'';$('pW').value=p.w||'';
-  if(!names.length&&!$('newN'))setTimeout(showAdd);
+  if(!names.length&&!$('newN')&&!AUTO)setTimeout(showAdd);
 }
 $('people').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -321,7 +327,7 @@ function showAdd(){
 }
 ['pH','pW'].forEach(id=>$(id).addEventListener('change',()=>{const p=store.people[store.sel];if(!p)return;p.h=$('pH').value;p.w=$('pW').value;save()}));
 const kinds={kindKata:['形','kata','<b>形</b>：正面か横から全身を撮ります。お手本があると、ずれを点数にします。'],kindKumi:['組手','kumite','<b>組手</b>：正面から全身を撮ります。ガード・足幅・重心の上下と、突きの速さを見ます。'],kindSq:['スクワット','squat','<b>スクワット</b>：真横から全身を撮ります。回数・深さ・上体の倒れを見ます。'],kindPu:['腕立て','push','<b>腕立て</b>：真横から全身を撮ります。回数・ひじの曲げ・体のまっすぐさを見ます。']};
-function setKind(id){[kind,mode]=kinds[id];Object.keys(kinds).forEach(k=>$(k).setAttribute('aria-pressed',k===id));$('hint').innerHTML=kinds[id][2];const k=mode==='kata';$('kataBox').hidden=!k;$('refTools').hidden=!k;try{localStorage.setItem('ugoki_kind',id)}catch(e){}if(k)loadRef()}
+function setKind(id){[kind,mode]=kinds[id];Object.keys(kinds).forEach(k=>$(k).setAttribute('aria-pressed',k===id));document.querySelectorAll('[data-kk]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kk===id));$('hint').innerHTML=kinds[id][2];const k=mode==='kata';$('kataBox').hidden=!k;$('refTools').hidden=!k;try{localStorage.setItem('ugoki_kind',id)}catch(e){}if(k)loadRef()}
 Object.keys(kinds).forEach(id=>$(id).onclick=()=>setKind(id));
 $('fVid').onchange=e=>{fileA=e.target.files[0]||null;$('vidName').textContent=fileA?('えらんだ動画：'+fileA.name):'';$('goBtn').disabled=!fileA};
 $('fRef').onchange=e=>{fileB=e.target.files[0]||null;$('refName').textContent=fileB?('お手本：'+fileB.name):''};
@@ -820,7 +826,8 @@ $('fRef2').onchange=onRefVideo;
 addEventListener('resize',()=>{if(!$('pRes').hidden){if(!$('tNum').hidden)drawCharts();if(!$('t3d').hidden)showFrame(cur);if(!$('tCmp').hidden&&cmp){drawDiff();drawCmp(cur)}}});
 
 drawPeople();drawHistSel();
-let k0='kindKata';try{const x=localStorage.getItem('ugoki_kind');if(kinds[x])k0=x}catch(e){}setKind(k0);
+if(AUTO){const wc=$('whoCard');[wc.querySelector('h2'),$('people'),$('pH').closest('.row'),$('pH').closest('.row').nextElementSibling].forEach(e=>{if(e)e.style.display='none'});$('autoWho').hidden=false;const p=store.people[AUTO.n]||{};$('autoWho').innerHTML='🥋 '+esc(AUTO.n)+'として分析します'+(p.w||p.h?'<div class="note" style="font-weight:400;margin-top:4px">筋トレ帳の記録から：'+(p.w?'体重 '+esc(p.w)+'キロ':'')+(p.w&&p.h?'・':'')+(p.h?'身長 '+esc(p.h)+'センチ':'')+'</div>':'')+'<div class="note" style="font-weight:400">下で種目を選んでください。</div>';save()}
+let k0=AUTO&&{j:'kindKata',e:'kindKumi',u:'kindSq'}[AUTO.k]||'kindKata';if(!(AUTO&&AUTO.k)){try{const x=localStorage.getItem('ugoki_kind');if(kinds[x])k0=x}catch(e){}}setKind(k0);
 }
 </script>
 </body>
