@@ -21,7 +21,7 @@ main{max-width:640px;margin:0 auto;padding:12px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .two div{background:var(--card);border-radius:14px;padding:10px;font-size:17px}
 .two b{display:block;font-size:14px;color:var(--am)}
-.two svg{width:100%;height:auto;display:block;background:#15151a;border-radius:10px;margin:4px 0 6px}
+.two svg{width:100%;height:auto;max-height:36vh;display:block;background:#15151a;border-radius:10px;margin:4px 0 6px}
 .two span{display:block;font-size:17px;line-height:1.4}
 .bar{height:12px;background:#2a2a31;border-radius:6px;overflow:hidden;margin:10px 0}
 .bar i{display:block;height:100%;background:var(--red);width:0}
@@ -154,6 +154,11 @@ for(let r=1;r<=3;r++){add('シャトルラン','20メートル シャトルラ�
 add('シャトルラン','仕上げ：20メートル全力ダッシュ',450,'全力6本。戻りは歩く','全力6本。戻りは歩く','仕上げだ！20メートル全力ダッシュ6本！','work','dash');
 add('おわり','水分・呼吸を整える',480,...same('水を飲む。歩いて呼吸を整える。次は形・組手の練習'),'2時間おつかれ！よく追い込んだ！水を飲め。次は形と組手だ','rest','water');
 
+/* スマホ2台で使う：?k=j（形の子）／?k=e（組手の子）でその子の分だけ出す（2026-12-19 勝江さんの指示） */
+const WHO=({j:'a',e:'b'})[new URLSearchParams(location.search).get('k')]||'';
+if(WHO){document.querySelector('.two').style.gridTemplateColumns='1fr';document.querySelector('.two').children[WHO==='a'?1:0].style.display='none';
+  document.querySelector('header h1').textContent='今日の追い込み 2時間（'+(WHO==='a'?'形の子':'組手の子')+'）';document.querySelector('header p').textContent='この画面は'+(WHO==='a'?'形の子':'組手の子')+'の分だけ出ます。'}
+const sayOf=s=>WHO&&s.kata!==s.kumi?s.name+'。'+(WHO==='a'?s.kata:s.kumi):s.say;
 const TOTAL=S.reduce((a,b)=>a+b.t,0);
 let i=0,left=S[0].t,run=false,endAt=0,sound=true,lock=null,lastSpoken='';
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -164,7 +169,7 @@ function show(){const s=S[i];document.body.className=s.type;$('sec').textContent
   const n=S[i+1];$('next').innerHTML=n?'つぎ：<b>'+n.name+'</b>（'+fmt(n.t)+'）':'これで最後';
   const done=S.slice(0,i).reduce((a,b)=>a+b.t,0)+(s.t-left);$('total').textContent='全体 '+fmt(done)+' ／ '+fmt(TOTAL)+'（のこり '+fmt(TOTAL-done)+'）';
   document.querySelectorAll('#list div').forEach((d,k)=>{d.className=k===i?'on':k<i?'done':''})}
-function enter(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i].t;endAt=Date.now()+left*1000;speak(S[i].say);show()}
+function enter(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i].t;endAt=Date.now()+left*1000;speak(sayOf(S[i]));show()}
 function tick(){if(!run)return;left=(endAt-Date.now())/1000;const s=S[i];
   const sl=Math.ceil(left);if(sl<=3&&sl>=1&&lastSpoken!==i+':'+sl&&s.t>=10){lastSpoken=i+':'+sl;if(s.t>=20)speak(String(sl));else beep()}
   if(s.t>=120&&Math.abs(left-s.t/2)<.3&&lastSpoken!==i+':half'){lastSpoken=i+':half';speak('半分！')}
@@ -172,7 +177,7 @@ function tick(){if(!run)return;left=(endAt-Date.now())/1000;const s=S[i];
   show()}
 async function getLock(){try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen')}catch(e){}}
 function releaseLock(){try{lock&&lock.release();lock=null}catch(e){}}
-$('go').onclick=()=>{if(!run){if(i===S.length-1&&left<=0)i=0,left=S[0].t;run=true;endAt=Date.now()+left*1000;$('go').textContent='❚❚ 一時停止';if(left===S[i].t)speak(S[i].say);getLock();beep()}else{run=false;left=(endAt-Date.now())/1000;$('go').textContent='▶ 再開';speak('一時停止');releaseLock()}show()};
+$('go').onclick=()=>{if(!run){if(i===S.length-1&&left<=0)i=0,left=S[0].t;run=true;endAt=Date.now()+left*1000;$('go').textContent='❚❚ 一時停止';if(left===S[i].t)speak(sayOf(S[i]));getLock();beep()}else{run=false;left=(endAt-Date.now())/1000;$('go').textContent='▶ 再開';speak('一時停止');releaseLock()}show()};
 $('skip').onclick=()=>{enter(i+1);if(!run){left=S[i].t}};
 $('back').onclick=()=>{enter(i-1);if(!run){left=S[i].t}};
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔊 声：オン（押すと消える）':'🔇 声：オフ（押すと出る）';if(!sound)try{speechSynthesis.cancel()}catch(e){}};
