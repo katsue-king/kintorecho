@@ -210,7 +210,7 @@ function releaseLock(){try{lock&&lock.release();lock=null}catch(e){}}
 $('go').onclick=()=>{if(!run){if(i===S.length-1&&left<=0)i=0,left=S[0].t;run=true;endAt=Date.now()+left*1000;$('go').textContent='❚❚ 一時停止';if(left===S[i].t)speak(sayOf(S[i]));getLock();beep()}else{run=false;left=(endAt-Date.now())/1000;$('go').textContent='▶ 再開';speak('一時停止');releaseLock()}show()};
 $('skip').onclick=()=>{enter(i+1);if(!run){left=S[i].t}};
 $('back').onclick=()=>{enter(i-1);if(!run){left=S[i].t}};
-$('vtest').onclick=()=>{const was=sound;sound=true;try{speechSynthesis.cancel()}catch(e){}if(!('speechSynthesis' in window)){alert0();sound=was;return}beep&&0;speak('声のテストです。ステージ1、体を温める！',1);sound=was};
+$('vtest').onclick=()=>{const was=sound;sound=true;try{speechSynthesis.cancel()}catch(e){}if(!('speechSynthesis' in window)){alert0();sound=was;return}speak('声のテストです。ステージ1、体を温める！',1);sound=was};
 function alert0(){const v=$('vtest');v.textContent='このブラウザでは声が出せません。別のブラウザで開いてください';v.style.background='#d7192d'}
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔊 声：オン（押すと消える）':'🔇 声：オフ（押すと出る）';if(!sound)try{speechSynthesis.cancel()}catch(e){}};
 $('list').onclick=e=>{const d=e.target.closest('[data-k]');if(!d)return;enter(+d.dataset.k);if(!run)left=S[i].t;show()};

@@ -94,7 +94,7 @@ $('stop').onclick=()=>{if(mode==='fight'){mode='stop';left=(endAt-Date.now())/10
 $('next').onclick=()=>{if(mode==='fight'||mode==='stop')endBout('打ち切り');else if(mode==='rest'){bout++;startBout()}};
 document.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{if(mode!=='fight'&&mode!=='stop')return;const s=b.dataset.s,p=+b.dataset.p;if(p<0){const last=stack.filter(x=>x[0]===s).pop();if(last){sc[s]-=last[1];stack.splice(stack.lastIndexOf(last),1)}}else{sc[s]+=p;stack.push([s,p]);speak((s==='r'?'赤、':'青、')+(p===3?'一本':p===2?'技あり':'有効'))}
   show();if(Math.abs(sc.r-sc.b)>=8&&mode==='fight'){endBout('8点差')}});
-$('vtest').onclick=()=>{const was=sound;sound=true;try{speechSynthesis.cancel()}catch(e){}if(!('speechSynthesis' in window)){alert0();sound=was;return}beep&&0;speak('声のテストです。あとしばらく！！',1);sound=was};
+$('vtest').onclick=()=>{const was=sound;sound=true;try{speechSynthesis.cancel()}catch(e){}if(!('speechSynthesis' in window)){alert0();sound=was;return}speak('声のテストです。あとしばらく！！',1);sound=was};
 function alert0(){const v=$('vtest');v.textContent='このブラウザでは声が出せません。別のブラウザで開いてください';v.style.background='#d7192d'}
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔊 声：オン（押すと消える）':'🔇 声：オフ（押すと出る）'};
 setInterval(()=>{if(mode==='fight'||mode==='rest'){left=(endAt-Date.now())/1000;
