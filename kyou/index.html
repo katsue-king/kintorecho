@@ -52,6 +52,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;
   <button id="snd">🔊 声：オン（押すと消える）</button>
   <div id="total"></div>
   <div style="margin-top:12px" id="next"></div>
+  <a id="toShiai" href="../shiai/" style="display:flex;align-items:center;justify-content:center;min-height:60px;margin-top:12px;border-radius:16px;background:#1d5fd1;color:#fff;font-weight:900;font-size:19px;text-decoration:none">🥊 2時間のあと：試合形式の組手タイマー</a>
   <div class="warn">水は休みのたびに必ず飲ませる。ひざ・かかと・腰の痛み、めまい、吐き気、顔が青白いときは、すぐ止める。</div>
   <div id="list"></div>
 </main>
@@ -171,6 +172,7 @@ add('おわり','水分・呼吸を整える',480,...same('水を飲む。歩い
 
 /* スマホ2台で使う：?k=j（形の子）／?k=e（組手の子）でその子の分だけ出す（2026-12-19 勝江さんの指示） */
 const WHO=({j:'a',e:'b'})[new URLSearchParams(location.search).get('k')]||'';
+if(WHO==='a'){const ts=document.getElementById('toShiai');if(ts)ts.style.display='none'}
 if(WHO){document.querySelector('.two').style.gridTemplateColumns='1fr';document.querySelector('.two').children[WHO==='a'?1:0].style.display='none';
   document.querySelector('header h1').textContent='今日の追い込み（'+(WHO==='a'?'形の子':'組手の子')+'）⭐ 全クリアをめざせ';document.querySelector('header p').textContent='この画面は'+(WHO==='a'?'形の子':'組手の子')+'の分だけ出ます。'}
 const nameOf=s=>WHO==='a'?s.nA:WHO==='b'?s.nB:(s.nA===s.nB?s.nA:'形：'+s.nA+'／組手：'+s.nB);
