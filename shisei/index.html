@@ -29,6 +29,8 @@ button{cursor:pointer}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 :focus-visible{outline:3px solid var(--a2);outline-offset:2px}
 </style>
+<script>/* いつも最新を出す：スマホに古い画面が残っていたら、新しい版を取り直す（2026-12-19） */
+(function(){const V='202612191223';try{fetch(location.pathname+'?nocache='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const V='(\d+)'/);if(m&&m[1]!==V){const u=new URL(location.href);u.searchParams.set('v',m[1]);location.replace(u.toString())}}).catch(()=>{})}catch(e){}})();</script>
 </head>
 <body>
 <style>
