@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今日の追い込み 2時間</title>
+<meta name="theme-color" content="#8f1222">
+<style>
+:root{--red:#c8102e;--bg:#0f0f12;--card:#1b1b20;--ink:#f4f4f4;--sub:#a9a9b3;--gr:#30a46c;--am:#ffb000}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 "Hiragino Sans","Noto Sans JP",system-ui,sans-serif}
+header{background:#8f1222;padding:12px 14px}
+header h1{margin:0;font-size:22px}
+header p{margin:2px 0 0;color:#ffd0d6;font-size:14px}
+main{max-width:640px;margin:0 auto;padding:12px}
+.sec{font-size:15px;color:#ffb3bd;font-weight:800}
+#now{font-size:30px;font-weight:900;line-height:1.2;margin:4px 0 6px}
+#time{font-size:min(30vw,150px);font-weight:900;text-align:center;line-height:1;font-variant-numeric:tabular-nums;margin:6px 0}
+.work #time{color:#ff4d5e}.rest #time{color:var(--gr)}
+#phase{text-align:center;font-size:26px;font-weight:900;min-height:36px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.two div{background:var(--card);border-radius:14px;padding:10px;font-size:17px}
+.two b{display:block;font-size:14px;color:var(--am)}
+.bar{height:12px;background:#2a2a31;border-radius:6px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;background:var(--red);width:0}
+#next{background:var(--card);border-radius:14px;padding:10px 12px;color:var(--sub);font-size:16px}
+#next b{color:var(--ink)}
+.ctl{display:grid;grid-template-columns:1fr 2fr 1fr;gap:8px;margin-top:12px}
+button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;color:#fff;background:#2a2a31;font-size:20px}
+#go{background:var(--red);font-size:24px}
+#snd{width:100%;margin-top:8px;min-height:52px;font-size:17px}
+#total{text-align:center;color:var(--sub);font-size:15px;margin-top:6px}
+#list{margin-top:14px}
+#list div{display:flex;justify-content:space-between;gap:8px;padding:8px 4px;border-top:1px solid #2a2a31;font-size:15px;color:var(--sub)}
+#list div.on{color:#fff;font-weight:800}
+#list div.done{opacity:.45}
+.warn{background:#3a1015;border-radius:14px;padding:10px 12px;font-size:15px;margin-top:12px}
+</style>
+</head>
+<body>
+<header><h1>今日の追い込み 2時間</h1><p>形の子・組手の子 いっしょに回す。最後の1時間（形・組手）の前まで。</p></header>
+<main>
+  <div class="sec" id="sec">スタートを押すと始まります</div>
+  <div id="now">準備ができたら「スタート」</div>
+  <div id="phase"></div>
+  <div id="time">0:00</div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="two"><div><b>形の子</b><span id="kata">—</span></div><div><b>組手の子</b><span id="kumi">—</span></div></div>
+  <div class="ctl"><button id="back">◀ 戻る</button><button id="go">▶ スタート</button><button id="skip">次へ ▶</button></div>
+  <button id="snd">🔊 声：オン（押すと消える）</button>
+  <div id="total"></div>
+  <div style="margin-top:12px" id="next"></div>
+  <div class="warn">水は休みのたびに必ず飲ませる。ひざ・かかと・腰の痛み、めまい、吐き気、顔が青白いときは、すぐ止める。</div>
+  <div id="list"></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+/* 2026-12-19 勝江さんの指示：広い練習場で2時間の追い込み（タイマーと声つき） */
+const S=[];
+const add=(sec,name,t,kata,kumi,say,type)=>S.push({sec,name,t,kata:kata||'',kumi:kumi||'',say:say||name,type:type||'work'});
+const same=(x)=>[x,x];
+// 1 体を温める 15分
+add('体を温める','軽いジョギング',180,...same('ゆっくり走る。腕も大きくふる'),'まずはジョギング！ゆっくりでいいぞ','rest');
+add('体を温める','動きながらのストレッチ',300,...same('足の振り上げ・股関節回し・肩回し'),'動きながらのストレッチ。足を大きく振り上げろ','rest');
+add('体を温める','立ち方を変えながら移動',300,...same('前屈立ち→四股立ち→猫足立ちで進む'),'立ち方を変えながら移動。低く、正確に','rest');
+add('体を温める','10メートル ダッシュ 7割の力',120,...same('7割の力で3本。戻りは歩く'),'10メートルダッシュ、7割で3本','work');
+// 2 速さと反応 20分
+add('速さと反応','合図スタート 10メートルダッシュ',400,...same('座る・うつ伏せ・後ろ向きから、合図で全力。8本'),'合図スタートのダッシュ！反応で勝て。8本いくぞ','work');
+add('速さと反応','5-10-5 切り返し',400,...same('5メートル・10メートル・5メートルを往復。6本。切り返しで低く'),'5、10、5の切り返し。止まって、低く、切り返せ！6本','work');
+add('速さと反応','それぞれの技',400,'合図で一瞬で立ち方を決めてピタッと止める。10本','構えから合図で飛び込み逆突き→3メートル走り抜け。遠い間合いから。10本','形の子は合図で立ち方を決めて止める。組手の子は遠い間合いから飛び込み逆突き！','work');
+add('休み','水分・休み',300,...same('水を飲む。呼吸を整える'),'休み！水を飲め。5分だ','rest');
+// 3 サーキット 40秒/20秒 8種目×3周
+const C=[['ジャンプスクワット','ジャンプスクワット','スクワットを速く'],['腕立て伏せ','胸を床まで','胸を床まで'],['メディシンボールを胸にランジ','投げない。ひざは前に出しすぎない','投げない。ひざは前に出しすぎない'],['マウンテンクライマー','ひざを胸へ速く','ひざを胸へ速く'],['ゴムチューブで突きと引き手','左右交互。引き手を強く','左右交互。引き手を強く'],['バーピー','胸をつけて、跳ぶ','胸をつけて、跳ぶ'],['それぞれの技','片足立ちで極めて2秒止める（左右）','キックミットへ踏み込み突き'],['プランク','頭からかかとまで一直線','頭からかかとまで一直線']];
+for(let r=1;r<=3;r++){C.forEach(([n,a,b],i)=>{add('サーキット '+r+'周目','('+(i+1)+'/8) '+n,40,a,b,n+'！40秒、止まるな','work');add('サーキット '+r+'周目','次へ移動',20,...same('次の種目へ。息を整える'),i<7?'移動。次は'+C[i+1][0]:(r<3?'1周おわり！':'サーキットおわり！'),'rest')});if(r<3)add('サーキット','周の間の休み',30,...same('水をひと口'),'30秒だけ休み','rest')}
+add('休み','水分・休み',420,...same('水を飲む。汗をふく'),'休み！水を飲め。7分','rest');
+// 4 タバタ 20秒/10秒×8 を4本
+const T=[['バーピー','バーピー','バーピー'],['キレと極め／飛び込み突き','突き→極めで止めるを全力で連続','刻み足フットワークから飛び込み突き'],['マウンテンクライマー','マウンテンクライマー','マウンテンクライマー'],['スケーター','横に大きく跳ぶ','横に大きく跳ぶ']];
+add('タバタ','準備',60,...same('タバタは20秒全力・10秒休みを8回'),'次はタバタ。20秒全力、10秒休み、8回だ','rest');
+T.forEach(([n,a,b],ti)=>{for(let k=1;k<=8;k++){add('タバタ '+(ti+1)+'本目 '+n,'全力 '+k+'/8',20,a,b,k===1?n+'、全力！':(k===8?'ラスト！全部出せ！':'全力！'),'work');add('タバタ '+(ti+1)+'本目 '+n,'休み '+k+'/8',10,...same('止まって息を整える'),'休み','rest')}if(ti<3)add('タバタ','本の間の休み',60,...same('水をひと口。次は'+T[ti+1][0]),'1分休み。次は'+T[ti+1][0],'rest')});
+// 5 シャトルラン
+for(let r=1;r<=3;r++){add('シャトルラン','20メートル シャトルラン '+r+'本目',150,'20メートルを10往復','20メートルを8往復',r===3?'ラスト3本目！前より速く！':'シャトルラン'+r+'本目！','work');if(r<3)add('シャトルラン','休み',150,...same('歩いて呼吸を整える。水をひと口'),'休み。歩いて息を整えろ','rest')}
+add('シャトルラン','仕上げ：20メートル全力ダッシュ',450,'全力6本。戻りは歩く','全力6本。戻りは歩く','仕上げだ！20メートル全力ダッシュ6本！','work');
+add('おわり','水分・呼吸を整える',480,...same('水を飲む。歩いて呼吸を整える。次は形の練習'),'2時間おつかれ！よく追い込んだ！水を飲め。次は形と組手だ','rest');
+
+const TOTAL=S.reduce((a,b)=>a+b.t,0);
+let i=0,left=S[0].t,run=false,endAt=0,sound=true,lock=null,lastSpoken='';
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function speak(t){if(!sound||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=1.1;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
+function beep(){if(!sound)return;try{const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12)}catch(e){}}
+function drawList(){$('list').innerHTML=S.map((s,k)=>`<div class="${k===i?'on':k<i?'done':''}" data-k="${k}"><span>${s.sec}｜${s.name}</span><span>${fmt(s.t)}</span></div>`).join('')}
+function show(){const s=S[i];document.body.className=s.type;$('sec').textContent=s.sec;$('now').textContent=s.name;$('phase').textContent=s.type==='work'?'動く！':'休み・準備';$('kata').textContent=s.kata;$('kumi').textContent=s.kumi;$('time').textContent=fmt(left);$('bar').style.width=(100-left/s.t*100)+'%';
+  const n=S[i+1];$('next').innerHTML=n?'つぎ：<b>'+n.name+'</b>（'+fmt(n.t)+'）':'これで最後';
+  const done=S.slice(0,i).reduce((a,b)=>a+b.t,0)+(s.t-left);$('total').textContent='全体 '+fmt(done)+' ／ '+fmt(TOTAL)+'（のこり '+fmt(TOTAL-done)+'）';
+  document.querySelectorAll('#list div').forEach((d,k)=>{d.className=k===i?'on':k<i?'done':''})}
+function enter(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i].t;endAt=Date.now()+left*1000;speak(S[i].say);show();
+  const on=document.querySelector('#list .on');}
+function tick(){if(!run)return;left=(endAt-Date.now())/1000;const s=S[i];
+  const sl=Math.ceil(left);if(sl<=3&&sl>=1&&lastSpoken!==i+':'+sl&&s.t>=10){lastSpoken=i+':'+sl;if(s.t>=20)speak(String(sl));else beep()}
+  if(s.t>=120&&Math.abs(left-s.t/2)<.3&&lastSpoken!==i+':half'){lastSpoken=i+':half';speak('半分！')}
+  if(left<=0){if(i<S.length-1){enter(i+1)}else{run=false;left=0;$('go').textContent='▶ もう一度';speak('全部おわり！おつかれ！');releaseLock()}}
+  show()}
+async function getLock(){try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen')}catch(e){}}
+function releaseLock(){try{lock&&lock.release();lock=null}catch(e){}}
+$('go').onclick=()=>{if(!run){if(i===S.length-1&&left<=0)i=0,left=S[0].t;run=true;endAt=Date.now()+left*1000;$('go').textContent='❚❚ 一時停止';if(left===S[i].t)speak(S[i].say);getLock();beep()}else{run=false;left=(endAt-Date.now())/1000;$('go').textContent='▶ 再開';speak('一時停止');releaseLock()}show()};
+$('skip').onclick=()=>{enter(i+1);if(!run){left=S[i].t}};
+$('back').onclick=()=>{enter(i-1);if(!run){left=S[i].t}};
+$('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔊 声：オン（押すと消える）':'🔇 声：オフ（押すと出る）';if(!sound)try{speechSynthesis.cancel()}catch(e){}};
+$('list').onclick=e=>{const d=e.target.closest('[data-k]');if(!d)return;enter(+d.dataset.k);if(!run)left=S[i].t;show()};
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run)getLock()});
+drawList();show();setInterval(tick,200);
+}
+</script>
+</body>
+</html>
