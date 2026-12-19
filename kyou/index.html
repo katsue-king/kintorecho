@@ -40,9 +40,9 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;
 </style>
 </head>
 <body>
-<header><h1>今日の追い込み 2時間</h1><p>形の子・組手の子 いっしょに回す。最後の1時間（形・組手）の前まで。</p></header>
+<header><h1>今日の追い込み 2時間 ⭐ ステージ全クリアをめざせ</h1><p>形の子・組手の子 いっしょに回す。最後の1時間（形・組手）の前まで。</p></header>
 <main>
-  <div class="sec" id="sec">スタートを押すと始まります</div>
+  <div style="display:flex;justify-content:space-between;align-items:center"><div class="sec" id="sec">スタートを押すと始まります</div><div id="stars" style="font-size:18px;font-weight:900;color:#ffd60a"></div></div>
   <div id="now">準備ができたら「スタート」</div>
   <div id="phase"></div>
   <div id="time">0:00</div>
@@ -133,46 +133,73 @@ function animLoop(now){const tm=(now-t0)/1000;const a=A[curA]||A.stand,b=A[curB]
 requestAnimationFrame(animLoop);
 
 /* ===== 今日のメニュー（2026-12-19 勝江さんの指示：広い練習場で2時間の追い込み） ===== */
+const pick=a=>a[Math.floor(Math.random()*a.length)];
 const S=[];
-const add=(sec,name,t,kata,kumi,say,type,an,bn)=>S.push({sec,name,t,kata:kata||'',kumi:kumi||'',say:say||name,type:type||'work',an:an||'stand',bn:bn||an||'stand'});
+const add=(sec,name,t,kata,kumi,say,type,an,bn,o)=>S.push(Object.assign({sec,name,nA:name,nB:name,t,kata:kata||'',kumi:kumi||'',say:say||name,type:type||'work',an:an||'stand',bn:bn||an||'stand'},o||{}));
 const same=(x)=>[x,x];
 add('体を温める','軽いジョギング',180,...same('ゆっくり走る。腕も大きくふる'),'まずはジョギング！ゆっくりでいいぞ','rest','jog');
 add('体を温める','動きながらのストレッチ',300,...same('足を前・後ろに大きく振る（左右）'),'動きながらのストレッチ。足を大きく振り上げろ','rest','swing');
 add('体を温める','立ち方を変えながら移動',300,...same('前屈立ち→四股立ち→猫足立ちの順に、前へ進む'),'立ち方を変えながら移動。絵と同じ順番だ','rest','stance');
 add('体を温める','10メートル ダッシュ 7割の力',120,...same('7割の力で3本。戻りは歩く'),'10メートルダッシュ、7割で3本','work','dash');
-add('速さと反応','合図スタート 10メートルダッシュ',400,...same('しゃがんだ形から、合図で全力ダッシュ。8本'),'合図スタートのダッシュ！反応で勝て。8本いくぞ','work','react');
+add('速さと反応','合図スタート 10メートルダッシュ',400,...same('しゃがんだ形から、スマホの「はい！」で全力ダッシュ。8本'),'合図スタートのダッシュ！スマホの「はい」で飛び出せ。8本いくぞ','work','react',null,{sig:1});
 add('速さと反応','5-10-5 切り返し',400,...same('走って、線で低くしゃがんでタッチ、折り返す。6本'),'5、10、5の切り返し。低く切り返せ！6本','work','cut');
-add('速さと反応','それぞれの技',400,'合図で一瞬で立ち方を決めてピタッと止める。10本','構えから合図で飛び込み逆突き。遠い間合いから。10本','形の子は合図で立ち方を決めて止める。組手の子は遠い間合いから飛び込み逆突き！','work','kime','tobikomi');
+add('速さと反応','それぞれの技',400,'スマホの「はい！」で一瞬で立ち方を決めてピタッと止める。10本','パパがミットを持つ。スマホの「はい！」で遠い間合いから飛び込み逆突き。10本','形の子は「はい」で立ち方を決めて止める。組手の子は遠い間合いから飛び込み逆突き！','work','kime','tobikomi',{sig:1,hB:1});
 add('休み','水分・休み',300,...same('水を飲む。呼吸を整える'),'休み！水を飲め。5分だ','rest','water');
-const C=[['ジャンプスクワット','しゃがんで→真上に跳ぶ','しゃがんで→立つを速く','jsquat','squat'],['腕立て伏せ','胸を床の近くまで','胸を床の近くまで','pushup'],['メディシンボールを胸にランジ','ボールは胸の前。投げない','ボールは胸の前。投げない','lunge'],['マウンテンクライマー','ひざを胸へ、左右交互に速く','ひざを胸へ、左右交互に速く','climber'],['ゴムチューブで突きと引き手','左右交互。引き手を強く','左右交互。引き手を強く','tube'],['バーピー','しゃがむ→手をつく→腕立て→立って跳ぶ','しゃがむ→手をつく→腕立て→立って跳ぶ','burpee'],['それぞれの技','片足で立ち、突いて2秒止める（左右）','構えから踏み込んでミットへ突き','oneleg','mitt'],['プランク','ひじをつき、頭からかかとまで一直線','ひじをつき、頭からかかとまで一直線','plank']];
-for(let r=1;r<=3;r++){C.forEach(([n,a,b,x,y],i)=>{add('サーキット '+r+'周目','('+(i+1)+'/8) '+n,40,a,b,n+'！40秒、止まるな','work',x,y);const nx=C[i+1];add('サーキット '+r+'周目','次へ移動',20,...same(nx?'次は「'+nx[0]+'」。絵を見て準備':'息を整える'),nx?'移動。次は'+nx[0]:(r<3?'1周おわり！':'サーキットおわり！'),'rest',nx?nx[3]:'stand',nx?(nx[4]||nx[3]):'stand')});if(r<3)add('サーキット','周の間の休み',30,...same('水をひと口'),'30秒だけ休み','rest','water')}
+/* サーキット：ボールは1個・パパの手伝いは1人ずつなので、組手の子は4つずらした順番で回る（2026-12-19 勝江さんの指示） */
+const C=[{n:'ジャンプスクワット',a:'しゃがんで→真上に跳ぶ',an:'jsquat',nb:'スクワット（速く）',b:'しゃがんで→立つを速く',bn:'squat'},
+ {n:'腕立て伏せ',a:'胸を床の近くまで',an:'pushup'},
+ {n:'ボールを胸にランジ',a:'ボールは胸の前。投げない',an:'lunge',ball:1},
+ {n:'マウンテンクライマー',a:'ひざを胸へ、左右交互に速く',an:'climber'},
+ {n:'ゴムチューブで突きと引き手',a:'パパがチューブを持つ。左右交互、引き手を強く',an:'tube',help:1},
+ {n:'バーピー',a:'しゃがむ→手をつく→腕立て→立って跳ぶ',an:'burpee'},
+ {n:'片足で極めて止める',a:'片足で立ち、突いて2秒止める（左右）',an:'oneleg',nb:'ミットへ踏み込み突き',b:'パパがミットを持つ。構えから踏み込んで突き',bn:'mitt',helpB:1},
+ {n:'プランク',a:'ひじをつき、頭からかかとまで一直線',an:'plank'}];
+const cA=j=>({n:C[j].n,t:C[j].a,an:C[j].an,ball:C[j].ball,help:C[j].help});
+const cB=j=>{const c=C[(j+4)%8];return {n:c.nb||c.n,t:c.b||c.a,an:c.bn||c.an,ball:c.ball,help:c.help||c.helpB}};
+for(let r=1;r<=3;r++){for(let j=0;j<8;j++){const x=cA(j),y=cB(j),nx=j<7?cA(j+1):null,ny=j<7?cB(j+1):null;
+  add('サーキット '+r+'周目','('+(j+1)+'/8) ',40,x.t,y.t,'','work',x.an,y.an,{nA:'('+(j+1)+'/8) '+x.n,nB:'('+(j+1)+'/8) '+y.n,sayA:x.n+'！40秒、止まるな',sayB:y.n+'！40秒、止まるな',bA:x.ball,bB:y.ball,hA:x.help,hB:y.help});
+  add('サーキット '+r+'周目','次へ移動',20,nx?'次は「'+nx.n+'」'+(x.ball?'。ボールを元の場所へ':'')+(nx.help?'。👨 パパを呼んで！':'')+(nx.ball?'。🏐 ボールを取って！':''):'息を整える',ny?'次は「'+ny.n+'」'+(y.ball?'。ボールを元の場所へ':'')+(ny.help?'。👨 パパを呼んで！':'')+(ny.ball?'。🏐 ボールを取って！':''):'息を整える','','rest',nx?nx.an:'stand',ny?ny.an:'stand',{sayA:nx?'移動。次は'+nx.n+(nx.help?'。パパを呼んで！':'')+(nx.ball?'。ボールを取って！':''):(r<3?'1周おわり！':'サーキットおわり！'),sayB:ny?'移動。次は'+ny.n+(ny.help?'。パパを呼んで！':'')+(ny.ball?'。ボールを取って！':''):(r<3?'1周おわり！':'サーキットおわり！')})}
+ if(r<3)add('サーキット','周の間の休み',30,...same('水をひと口'),'30秒だけ休み','rest','water',null,{sayA:'30秒だけ休み',sayB:'30秒だけ休み'})}
+for(let k=1;k<S.length;k++){/* 次の種目の名前を「移動」に入れる */}
 add('休み','水分・休み',420,...same('水を飲む。汗をふく'),'休み！水を飲め。7分','rest','water');
 const T=[['バーピー','しゃがむ→腕立て→立って跳ぶ','しゃがむ→腕立て→立って跳ぶ','burpee','burpee'],['キレと極め／飛び込み突き','突き突き突き→極めて止める','小さくはねる→飛び込み突き','kimechain','footwork'],['マウンテンクライマー','ひざを胸へ速く','ひざを胸へ速く','climber','climber'],['スケーター','横に大きく跳んで片足で止まる','横に大きく跳んで片足で止まる','skater','skater']];
 add('タバタ','準備',60,...same('20秒全力・10秒休みを8回。1本目は「'+T[0][0]+'」'),'次はタバタ。20秒全力、10秒休み、8回だ','rest',T[0][3],T[0][4]);
-T.forEach(([n,a,b,x,y],ti)=>{for(let k=1;k<=8;k++){add('タバタ '+(ti+1)+'本目 '+n,'全力 '+k+'/8',20,a,b,k===1?n+'、全力！':(k===8?'ラスト！全部出せ！':'全力！'),'work',x,y);add('タバタ '+(ti+1)+'本目 '+n,'休み '+k+'/8',10,...same('止まって息を整える'),'休み','rest',x,y)}if(ti<3)add('タバタ','本の間の休み',60,...same('水をひと口。次は「'+T[ti+1][0]+'」'),'1分休み。次は'+T[ti+1][0],'rest',T[ti+1][3],T[ti+1][4])});
-for(let r=1;r<=3;r++){add('シャトルラン','20メートル シャトルラン '+r+'本目',150,'20メートルを10往復。線をタッチして折り返す','20メートルを8往復。線をタッチして折り返す',r===3?'ラスト3本目！前より速く！':'シャトルラン'+r+'本目！','work','shuttle');if(r<3)add('シャトルラン','休み',150,...same('歩いて呼吸を整える。水をひと口'),'休み。歩いて息を整えろ','rest','walk')}
+T.forEach(([n,a,b,x,y],ti)=>{for(let k=1;k<=8;k++){add('タバタ '+(ti+1)+'本目 '+n,'全力 '+k+'/8',20,a,b,k===1?n+'、全力！':(k===8?'ラスト！全部出せ！':k===4?'半分！まだ折り返し！':k===7?'あと2回！ここで差がつく！':pick(['全力！','いけ！','もっと速く！','止まるな！'])),'work',x,y);add('タバタ '+(ti+1)+'本目 '+n,'休み '+k+'/8',10,...same('止まって息を整える'),'休み','rest',x,y)}if(ti<3)add('タバタ','本の間の休み',60,...same('水をひと口。次は「'+T[ti+1][0]+'」'),'1分休み。次は'+T[ti+1][0],'rest',T[ti+1][3],T[ti+1][4])});
+for(let r=1;r<=3;r++){add('シャトルラン','20メートル シャトルラン '+r+'本目',150,'20メートルを10往復。線をタッチして折り返す','20メートルを8往復。線をタッチして折り返す',r===3?'ラスト3本目！前の自分に勝て！':r===2?'2本目！1本目より速く、勝負だ！':'シャトルラン1本目！タイムを覚えておけ！','work','shuttle');if(r<3)add('シャトルラン','休み',150,...same('歩いて呼吸を整える。水をひと口'),'休み。歩いて息を整えろ','rest','walk')}
 add('シャトルラン','仕上げ：20メートル全力ダッシュ',450,'全力6本。戻りは歩く','全力6本。戻りは歩く','仕上げだ！20メートル全力ダッシュ6本！','work','dash');
 add('おわり','水分・呼吸を整える',480,...same('水を飲む。歩いて呼吸を整える。次は形・組手の練習'),'2時間おつかれ！よく追い込んだ！水を飲め。次は形と組手だ','rest','water');
 
 /* スマホ2台で使う：?k=j（形の子）／?k=e（組手の子）でその子の分だけ出す（2026-12-19 勝江さんの指示） */
 const WHO=({j:'a',e:'b'})[new URLSearchParams(location.search).get('k')]||'';
 if(WHO){document.querySelector('.two').style.gridTemplateColumns='1fr';document.querySelector('.two').children[WHO==='a'?1:0].style.display='none';
-  document.querySelector('header h1').textContent='今日の追い込み 2時間（'+(WHO==='a'?'形の子':'組手の子')+'）';document.querySelector('header p').textContent='この画面は'+(WHO==='a'?'形の子':'組手の子')+'の分だけ出ます。'}
-const sayOf=s=>WHO&&s.kata!==s.kumi?s.name+'。'+(WHO==='a'?s.kata:s.kumi):s.say;
+  document.querySelector('header h1').textContent='今日の追い込み（'+(WHO==='a'?'形の子':'組手の子')+'）⭐ 全クリアをめざせ';document.querySelector('header p').textContent='この画面は'+(WHO==='a'?'形の子':'組手の子')+'の分だけ出ます。'}
+const nameOf=s=>WHO==='a'?s.nA:WHO==='b'?s.nB:(s.nA===s.nB?s.nA:'形：'+s.nA+'／組手：'+s.nB);
+const sayOf=s=>{if(WHO==='a'&&s.sayA)return s.sayA;if(WHO==='b'&&s.sayB)return s.sayB;if(!WHO&&s.sayA)return s.sayA===s.sayB?s.sayA:'形の子、'+s.sayA+'。組手の子、'+s.sayB;return WHO&&s.kata!==s.kumi?nameOf(s)+'。'+(WHO==='a'?s.kata:s.kumi):s.say};
+const needOf=(s,f)=>WHO==='a'?!!s[f+'A']:WHO==='b'?!!s[f+'B']:!!(s[f+'A']||s[f+'B']);
+function noticeOf(s){const o=[];if(needOf(s,'h'))o.push('👨 パパを呼ぶ');if(needOf(s,'b'))o.push('🏐 ボールを使う');return o.join('　')}
 const TOTAL=S.reduce((a,b)=>a+b.t,0);
-let i=0,left=S[0].t,run=false,endAt=0,sound=true,lock=null,lastSpoken='';
+let i=0,left=S[0].t,run=false,endAt=0,sound=true,lock=null,lastSpoken='',sigAt=0;
 const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 function speak(t){if(!sound||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=1.1;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
 function beep(){if(!sound)return;try{const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12)}catch(e){}}
-function drawList(){$('list').innerHTML=S.map((s,k)=>`<div class="${k===i?'on':k<i?'done':''}" data-k="${k}"><span>${s.sec}｜${s.name}</span><span>${fmt(s.t)}</span></div>`).join('')}
-function show(){const s=S[i];document.body.className=s.type;$('sec').textContent=s.sec;$('now').textContent=s.name;$('phase').textContent=s.type==='work'?'動く！':'休み・準備';$('kata').textContent=s.kata;$('kumi').textContent=s.kumi;curA=s.an;curB=s.bn;$('time').textContent=fmt(left);$('bar').style.width=(100-left/s.t*100)+'%';
-  const n=S[i+1];$('next').innerHTML=n?'つぎ：<b>'+n.name+'</b>（'+fmt(n.t)+'）':'これで最後';
+function drawList(){$('list').innerHTML=S.map((s,k)=>`<div class="${k===i?'on':k<i?'done':''}" data-k="${k}"><span>${s.sec}｜${nameOf(s)}${noticeOf(s)?' '+noticeOf(s):''}</span><span>${fmt(s.t)}</span></div>`).join('')}
+function show(){const s=S[i];document.body.className=s.type;$('sec').textContent=s.sec;$('now').textContent=nameOf(s);const nt=noticeOf(s);$('phase').textContent=(s.type==='work'?'動く！':'休み・準備')+(nt?'　'+nt:'');$('phase').textContent=s.type==='work'?'動く！':'休み・準備';$('kata').textContent=s.kata;$('kumi').textContent=s.kumi;curA=s.an;curB=s.bn;$('time').textContent=fmt(left);$('bar').style.width=(100-left/s.t*100)+'%';
+  const n=S[i+1];$('next').innerHTML=n?'つぎ：<b>'+nameOf(n)+'</b>（'+fmt(n.t)+'）'+(noticeOf(n)?'<div style="color:#ffd60a;font-weight:800;font-size:19px;margin-top:4px">'+noticeOf(n)+'</div>':''):'これで最後';
   const done=S.slice(0,i).reduce((a,b)=>a+b.t,0)+(s.t-left);$('total').textContent='全体 '+fmt(done)+' ／ '+fmt(TOTAL)+'（のこり '+fmt(TOTAL-done)+'）';
   document.querySelectorAll('#list div').forEach((d,k)=>{d.className=k===i?'on':k<i?'done':''})}
-function enter(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i].t;endAt=Date.now()+left*1000;speak(sayOf(S[i]));show()}
+/* 飽きさせない仕掛け（2026-12-19 勝江さんの指示：追い込みながら楽しませる） */
+const base=s=>s.sec.replace(/ .*/,'');const STG=[];S.forEach(s=>{if(base(s)!=='休み'&&!STG.includes(base(s)))STG.push(base(s))});
+const CHEER={a:['キレ！もっとキレ！','極めでピタッ！審判がうなるぞ','今の一本、世界レベル！','軸がぶれてない、いいぞ','ラストまで美しく！','その目つき、試合の顔だ！'],b:['実況です！ここから一気に加速！','今の踏み込み、相手は反応できない！','足が止まったら負けだ、動け！','残り時間、全部出し切れ！','チャンピオンの動きだ！','おーっと、まだ速くなる！'],c:['ここが勝負どころ！','ナイスファイト！','その汗、全部力になる！','きついのは強くなってる証拠！','あと少し！顔を上げろ！']};
+let cheerAt=0;
+function stageMsg(k){const b0=base(S[k]);if(k===0||base(S[k-1])===b0||b0==='休み')return '';const n=STG.indexOf(b0)+1;const prev=STG.indexOf(base(S[k-1]))+1;return (prev>0?'ステージ'+prev+'クリア！':'')+'ステージ'+n+'、'+b0+'！'}
+function drawStars(){const n=STG.filter(b0=>S.slice(0,i).some(x=>base(x)===b0)&&!S.slice(i).some(x=>base(x)===b0)).length;$('stars').textContent=n?'⭐'.repeat(n)+' '+n+'/'+STG.length:''}
+function enter(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i].t;endAt=Date.now()+left*1000;speak(stageMsg(i)+sayOf(S[i]));cheerAt=Date.now()+9000+Math.random()*5000;drawStars();show()}
 function tick(){if(!run)return;left=(endAt-Date.now())/1000;const s=S[i];
   const sl=Math.ceil(left);if(sl<=3&&sl>=1&&lastSpoken!==i+':'+sl&&s.t>=10){lastSpoken=i+':'+sl;if(s.t>=20)speak(String(sl));else beep()}
   if(s.t>=120&&Math.abs(left-s.t/2)<.3&&lastSpoken!==i+':half'){lastSpoken=i+':half';speak('半分！')}
+  const nx=S[i+1];if(nx&&left<=15&&left>4&&lastSpoken!==i+':call'&&s.type){const nh=needOf(nx,'h')&&!needOf(s,'h'),nb=needOf(nx,'b')&&!needOf(s,'b');if(nh||nb){lastSpoken=i+':call';speak((nh?'次はパパが必要。パパを呼んで！':'')+(nb?'次はボールを使う。ボールを取って！':''))}}
+  if(s.type==='work'&&s.t>=40&&!s.sig&&left>6&&left<s.t-6&&Date.now()>=cheerAt){cheerAt=Date.now()+10000+Math.random()*6000;speak(pick(Math.random()<.6?(WHO==='a'?CHEER.a:WHO==='b'?CHEER.b:CHEER.c):CHEER.c))}
+  if(s.sig&&left>3&&left<s.t-4){if(!sigAt)sigAt=Date.now()+5000+Math.random()*4000;if(Date.now()>=sigAt){sigAt=Date.now()+5000+Math.random()*4000;speak('はい！');beep()}}else sigAt=0;
   if(left<=0){if(i<S.length-1){enter(i+1)}else{run=false;left=0;$('go').textContent='▶ もう一度';speak('全部おわり！おつかれ！');releaseLock()}}
   show()}
 async function getLock(){try{if('wakeLock' in navigator)lock=await navigator.wakeLock.request('screen')}catch(e){}}
