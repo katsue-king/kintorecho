@@ -102,6 +102,7 @@ header p{margin:2px 0 0;color:#c9d0d6;font-size:15px}
       <option>チャタンヤラクーサンクー</option><option>ニーパイポー</option><option>バッサイダイ</option><option>平安五段</option><option>セイエンチン</option>
     </select>
     <p id="refInfo" style="margin:6px 2px;font-size:16px"></p>
+    <div id="refList" style="display:flex;flex-wrap:wrap;gap:8px;margin:6px 0"></div>
     <div id="refVids"></div>
   </div>
 </div>
@@ -109,7 +110,8 @@ header p{margin:2px 0 0;color:#c9d0d6;font-size:15px}
   <label class="big filebtn">📹 動画をえらぶ・撮る<input id="fVid" type="file" accept="video/*"></label>
   <p id="vidName">スマホは動かさず、全身が入るように横から撮ると正確になります。</p>
   <label class="big sub filebtn" style="margin-top:12px" id="refLbl">お手本の動画（なくてもOK）<input id="fRef" type="file" accept="video/*"></label>
-  <p id="refName">先生や選手の同じ動きの動画を入れると、重ねて比べます。形のお手本はこのスマホに覚えるので、次からは入れなくて大丈夫です。</p>
+  <input id="refNameIn" placeholder="お手本の名前（例：先生）" aria-label="お手本の名前" style="width:100%;min-height:56px;margin-top:10px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:6px 12px;font-size:19px">
+  <p id="refName">先生や選手の同じ動きの動画を入れると、重ねて比べます。形のお手本はこのスマホに何本でも貯められるので、次からは入れなくて大丈夫です。</p>
   <div class="row" id="refTools" style="margin-top:4px">
     <label class="chip filebtn" style="display:flex;align-items:center;justify-content:center;font-size:16px">お手本ファイルを読み込む<input id="fJson" type="file" accept=".json,application/json"></label>
     <button class="chip" id="shareBtn" style="font-size:16px" hidden>このお手本を家族に配る</button>
@@ -328,7 +330,7 @@ function showAdd(){
 }
 ['pH','pW'].forEach(id=>$(id).addEventListener('change',()=>{const p=store.people[store.sel];if(!p)return;p.h=$('pH').value;p.w=$('pW').value;save()}));
 const kinds={kindKata:['形','kata','<b>形</b>：正面か横から全身を撮ります。お手本があると、ずれを点数にします。'],kindKumi:['組手','kumite','<b>組手</b>：正面から全身を撮ります。ガード・足幅・重心の上下と、突きの速さを見ます。'],kindSq:['スクワット','squat','<b>スクワット</b>：真横から全身を撮ります。回数・深さ・上体の倒れを見ます。'],kindPu:['腕立て','push','<b>腕立て</b>：真横から全身を撮ります。回数・ひじの曲げ・体のまっすぐさを見ます。']};
-function setKind(id){[kind,mode]=kinds[id];Object.keys(kinds).forEach(k=>$(k).setAttribute('aria-pressed',k===id));document.querySelectorAll('[data-kk]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kk===id));$('hint').innerHTML=kinds[id][2];const k=mode==='kata';$('kataBox').hidden=!k;$('refTools').hidden=!k;try{localStorage.setItem('ugoki_kind',id)}catch(e){}if(k)loadRef()}
+function setKind(id){[kind,mode]=kinds[id];Object.keys(kinds).forEach(k=>$(k).setAttribute('aria-pressed',k===id));document.querySelectorAll('[data-kk]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.kk===id));$('hint').innerHTML=kinds[id][2];const k=mode==='kata';$('kataBox').hidden=!k;$('refTools').hidden=!k;$('refNameIn').hidden=!k;try{localStorage.setItem('ugoki_kind',id)}catch(e){}if(k)loadRef()}
 Object.keys(kinds).forEach(id=>$(id).onclick=()=>setKind(id));
 $('fVid').onchange=e=>{fileA=e.target.files[0]||null;$('vidName').textContent=fileA?('えらんだ動画：'+fileA.name):'';$('goBtn').disabled=!fileA};
 $('fRef').onchange=e=>{fileB=e.target.files[0]||null;$('refName').textContent=fileB?('お手本：'+fileB.name):''};
@@ -347,20 +349,36 @@ const VIDS={
  '平安五段':[['全空連の公式（糸東流）','https://www.youtube.com/watch?v=-INvMDY9Els']],
  'セイエンチン':[['宇佐美里香（2012年 世界選手権）','https://www.youtube.com/watch?v=H4y3imw3o10'],['アントニオ・ディアス（2012年 世界選手権）','https://www.youtube.com/watch?v=mEA6afLVU5Q']]};
 function drawVids(){const v=VIDS[$('kataSel').value]||[];$('refVids').innerHTML=v.length?'<div style="background:var(--bg);border-radius:14px;padding:10px 12px;margin-top:6px"><b style="font-size:17px">▶ 見本の動画</b>'+v.map(([n,u])=>'<a href="'+u+'" target="_blank" rel="noopener" style="display:flex;align-items:center;min-height:52px;margin-top:8px;padding:0 14px;border-radius:12px;background:#c8102e;color:#fff;font-weight:800;text-decoration:none">'+esc(n)+'</a>').join('')+'<p class="note" style="margin:8px 0 0">お手本にするとき：動画を流しながらスマホの画面収録で録る → この下の「お手本の動画」で、録った動画を選ぶ。一度入れれば、次からはこの形のお手本として覚えています。</p></div>':''}
+/* お手本を形ごとに何本も貯めて、比べる1本を選ぶ（2026-12-19 勝江さんの指示） */
+const RK=nm=>'otehon3:'+nm;
+function getBox(nm){let b=null;try{b=JSON.parse(localStorage.getItem(RK(nm))||'null')}catch(e){}
+  if(!b){b={list:[],sel:''};try{const old=localStorage.getItem('otehon2:'+nm);if(old){b.list.push({id:'o1',name:'お手本1',d:'',data:old});b.sel='o1'}}catch(e){}}
+  return b}
+function putBox(nm,b){try{localStorage.setItem(RK(nm),JSON.stringify(b));try{localStorage.removeItem('otehon2:'+nm)}catch(e){}return true}catch(e){return false}}
+function drawRefList(b){$('refList').innerHTML=b.list.map(x=>'<button class="chip" data-rid="'+esc(x.id)+'" aria-pressed="'+(x.id===b.sel)+'" style="flex:0 1 auto;font-size:17px;min-height:52px">'+esc(x.name)+'</button>').join('')+(b.list.length?'<button class="chip" id="refDel" style="flex:0 1 auto;font-size:15px;min-height:52px">選んだお手本を消す</button>':'')}
 async function loadRef(){drawVids();
   const nm=$('kataSel').value;savedRef=null;legacyRef=null;refRaw=null;
-  try{refRaw=localStorage.getItem('otehon2:'+nm);if(refRaw)savedRef=unpackRef(JSON.parse(refRaw))}catch(e){savedRef=null}
+  const b=getBox(nm);const cur=b.list.find(x=>x.id===b.sel)||b.list[0];
+  if(cur){try{refRaw=cur.data;savedRef=unpackRef(JSON.parse(cur.data))}catch(e){savedRef=null}}
   if(!savedRef){try{const s=localStorage.getItem('otehon:'+nm);if(s)legacyRef=JSON.parse(s).d}catch(e){}
     if(!legacyRef&&SLUG[nm]){try{const r=await fetch('214fd4da5b53/'+SLUG[nm]+'.json',{cache:'no-cache'});if(r.ok)legacyRef=(await r.json()).d}catch(e){}}}
   if($('kataSel').value!==nm)return;
-  $('refInfo').innerHTML=savedRef?'<b class="up">✔ このお手本を覚えています</b>（立体で重ねて比べられます）':legacyRef?'<b>前のお手本があります</b>（角度だけで比べます。お手本の動画を入れ直すと立体で比べられます）':'まだお手本がありません。お手本の動画を入れてください。';
+  drawRefList(b);
+  $('refInfo').innerHTML=savedRef?'<b class="up">✔ 「'+esc(cur.name)+'」と比べます</b>'+(b.list.length>1?'（ほかのお手本は押すと切りかわります）':''):legacyRef?'<b>前のお手本があります</b>（角度だけで比べます。お手本の動画を入れ直すと立体で比べられます）':'まだお手本がありません。お手本の動画を入れてください。';
   $('shareBtn').hidden=!savedRef;
 }
+$('refList').addEventListener('click',e=>{const nm=$('kataSel').value,b=getBox(nm);
+  if(e.target.id==='refDel'){const cur=b.list.find(x=>x.id===b.sel);if(!cur)return;if(!e.target.dataset.ok){e.target.dataset.ok=1;e.target.textContent='本当に「'+cur.name+'」を消す？もう一度押す';return}
+    b.list=b.list.filter(x=>x.id!==cur.id);b.sel=(b.list[0]||{}).id||'';putBox(nm,b);loadRef();return}
+  const c=e.target.closest('[data-rid]');if(!c)return;b.sel=c.dataset.rid;putBox(nm,b);loadRef()});
 $('kataSel').onchange=()=>{try{localStorage.setItem('otehon:last',$('kataSel').value)}catch(e){}loadRef()};
 try{const l=localStorage.getItem('otehon:last');if(l)$('kataSel').value=l}catch(e){}
-function storeRef(R){try{const s=packRef(R);localStorage.setItem('otehon2:'+$('kataSel').value,s);refRaw=s;return true}catch(e){return false}}
-$('shareBtn').onclick=()=>{if(!refRaw)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([refRaw],{type:'application/json'}));a.download='お手本-'+$('kataSel').value+'.json';document.body.appendChild(a);a.click();a.remove();$('refName').textContent='「お手本-'+$('kataSel').value+'.json」を保存しました。このファイルを家族にラインで送り、家族のスマホで「お手本ファイルを読み込む」から入れてください。'};
-$('fJson').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const t=await f.text();const o=JSON.parse(t);if(o.v!==2)throw 0;unpackRef(o);const m=f.name.match(/お手本-(.+)\.json/);if(m&&SLUG[m[1]])$('kataSel').value=m[1];localStorage.setItem('otehon2:'+$('kataSel').value,t);await loadRef();$('refName').textContent='「'+$('kataSel').value+'」のお手本を入れました。'}catch(err){$('refName').textContent='このファイルは読み込めませんでした。'}};
+function addRef(nm,data,name){const b=getBox(nm);const id='r'+Date.now().toString(36);const d=new Date();
+  b.list.push({id,name:name||('お手本'+(b.list.length+1)),d:(d.getMonth()+1)+'/'+d.getDate(),data});b.sel=id;
+  if(!putBox(nm,b)){$('refName').textContent='お手本がいっぱいで入りませんでした。使わないお手本を消してから、もう一度入れてください。';return false}return true}
+function storeRef(R){const nm=$('kataSel').value,ok=addRef(nm,packRef(R),$('refNameIn').value.trim());if(ok)$('refNameIn').value='';return ok}
+$('shareBtn').onclick=()=>{if(!refRaw)return;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([refRaw],{type:'application/json'}));const cb=getBox($('kataSel').value),cc=cb.list.find(x=>x.id===cb.sel)||{};a.download='お手本-'+$('kataSel').value+'-'+(cc.name||'お手本')+'.json';document.body.appendChild(a);a.click();a.remove();$('refName').textContent='「お手本-'+$('kataSel').value+'.json」を保存しました。このファイルを家族にラインで送り、家族のスマホで「お手本ファイルを読み込む」から入れてください。'};
+$('fJson').onchange=async e=>{const f=e.target.files[0];if(!f)return;try{const t=await f.text();const o=JSON.parse(t);if(o.v!==2)throw 0;unpackRef(o);const m=f.name.match(/お手本-([^-]+)(?:-(.+))?\.json/);if(m&&SLUG[m[1]])$('kataSel').value=m[1];if(!addRef($('kataSel').value,t,(m&&m[2])||''))return;await loadRef();$('refName').textContent='「'+$('kataSel').value+'」のお手本を入れました。'}catch(err){$('refName').textContent='このファイルは読み込めませんでした。'}};
 
 /* ---------- 骨格読み取り ---------- */
 let pose=null,poseCb=null;
