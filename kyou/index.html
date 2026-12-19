@@ -21,6 +21,8 @@ main{max-width:640px;margin:0 auto;padding:12px}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 .two div{background:var(--card);border-radius:14px;padding:10px;font-size:17px}
 .two b{display:block;font-size:14px;color:var(--am)}
+.two svg{width:100%;height:auto;display:block;background:#15151a;border-radius:10px;margin:4px 0 6px}
+.two span{display:block;font-size:17px;line-height:1.4}
 .bar{height:12px;background:#2a2a31;border-radius:6px;overflow:hidden;margin:10px 0}
 .bar i{display:block;height:100%;background:var(--red);width:0}
 #next{background:var(--card);border-radius:14px;padding:10px 12px;color:var(--sub);font-size:16px}
@@ -45,7 +47,7 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;
   <div id="phase"></div>
   <div id="time">0:00</div>
   <div class="bar"><i id="bar"></i></div>
-  <div class="two"><div><b>形の子</b><span id="kata">—</span></div><div><b>組手の子</b><span id="kumi">—</span></div></div>
+  <div class="two"><div><b>形の子</b><svg id="figA" viewBox="0 0 200 190"></svg><span id="kata">—</span></div><div><b>組手の子</b><svg id="figB" viewBox="0 0 200 190"></svg><span id="kumi">—</span></div></div>
   <div class="ctl"><button id="back">◀ 戻る</button><button id="go">▶ スタート</button><button id="skip">次へ ▶</button></div>
   <button id="snd">🔊 声：オン（押すと消える）</button>
   <div id="total"></div>
@@ -56,32 +58,101 @@ button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;
 <script>
 {
 const $=id=>document.getElementById(id);
-/* 2026-12-19 勝江さんの指示：広い練習場で2時間の追い込み（タイマーと声つき） */
+/* ===== 動きの見本（2026-12-19 勝江さんの指示：パッと見て同じ動きができるように） =====
+   姿勢 = [胴の傾き, 手前の脚(もも角,ひざ曲げ), 奥の脚(もも角,ひざ曲げ), 手前の腕(上腕角,ひじ曲げ), 奥の腕(上腕角,ひじ曲げ), 浮き, 前へ]
+   角度は「真下=0、前(右)=＋」。右を向いた横からの見た目。 */
+const P=(t,a1,b1,a2,b2,u1,e1,u2,e2,air=0,dx=0)=>[t,a1,b1,a2,b2,u1,e1,u2,e2,air,dx];
+const ST=P(0,0,0,0,0,8,15,-8,15);
+const A={
+ stand:{k:[[ST,.8],[P(0,0,0,0,0,10,20,-10,20),.8]],note:'その場で息を整える'},
+ water:{k:[[ST,.8],[P(0,0,0,0,0,10,20,-10,20),.8]],prop:'bottle'},
+ jog:{k:[[P(8,30,45,-25,15,-35,85,35,85,3),.28],[P(8,-25,15,30,45,35,85,-35,85,3),.28]],arrow:1},
+ dash:{k:[[P(20,60,80,-40,25,-55,95,60,95,6),.2],[P(20,-40,25,60,80,60,95,-55,95,6),.2]],arrow:1},
+ walk:{k:[[P(2,18,10,-15,5,-15,20,15,20),.5],[P(2,-15,5,18,10,15,20,-15,20),.5]],arrow:1},
+ swing:{k:[[ST,.4],[P(-5,75,0,0,0,-40,30,45,30),.45],[ST,.35],[P(5,-35,10,0,0,40,30,-40,30),.4]]},
+ stance:{k:[[P(0,50,50,-40,0,40,90,-10,100),.3,.8],[P(0,40,40,-40,-40,35,100,-35,100),.3,.8],[P(4,40,45,25,35,60,70,35,110),.3,.8]],arrow:1,lab:['前屈立ち','四股立ち','猫足立ち']},
+ react:{k:[[P(25,80,140,75,140,20,30,10,30),.35,.4],[P(30,60,80,-40,25,-55,95,60,95,6),.2],[P(20,-40,25,60,80,60,95,-55,95,6),.2],[P(20,60,80,-40,25,-55,95,60,95,6),.2]],arrow:1},
+ cut:{k:[[P(20,60,80,-40,25,-55,95,60,95,6),.2],[P(20,-40,25,60,80,60,95,-55,95,6),.2],[P(45,70,120,40,110,10,10,30,60),.25,.25],[P(20,60,80,-40,25,-55,95,60,95,6),.2]],arrow:2},
+ kime:{k:[[ST,.15,.6],[P(0,50,50,-40,0,95,0,-30,120),.12,.9],[ST,.15,.5],[P(0,40,40,-40,-40,90,0,-30,120),.12,.9],[ST,.15,.5],[P(4,40,45,25,35,60,70,35,110),.12,.9]],lab:['','前屈で突き','','四股で突き','','猫足で受け']},
+ tobikomi:{k:[[P(0,20,15,-25,10,55,70,25,110),.35,.5],[P(3,25,20,-20,15,55,70,25,110,4),.15],[P(10,65,45,-55,0,-20,120,92,0,0,38),.14,.5],[P(0,20,15,-25,10,55,70,25,110,0,0),.45]],prop:'mitt'},
+ squat:{k:[[ST,.5],[P(28,78,105,78,105,85,0,85,0),.6,.25]]},
+ jsquat:{k:[[ST,.25],[P(28,78,105,78,105,60,10,60,10),.35],[P(0,0,0,0,0,170,0,170,0,26),.3],[P(25,60,85,60,85,60,10,60,10),.3]]},
+ pushup:{k:[[P(80,-80,0,-80,0,0,0,0,0),.6,.15],[P(85,-85,0,-85,0,-55,95,-55,95),.6,.2]]},
+ lunge:{k:[[P(0,0,0,0,0,35,105,35,105),.5,.2],[P(0,80,80,-25,60,35,105,35,105),.55,.35]],prop:'ball'},
+ climber:{k:[[P(75,-75,0,-75,0,0,0,0,0),.22],[P(75,45,120,-75,0,0,0,0,0),.22],[P(75,-75,0,-75,0,0,0,0,0),.22],[P(75,-75,0,45,120,0,0,0,0),.22]]},
+ tube:{k:[[P(0,25,15,-25,10,95,0,-30,120),.18,.35],[P(0,25,15,-25,10,-30,120,95,0),.18,.35]],prop:'tube'},
+ burpee:{k:[[ST,.3],[P(40,75,130,75,130,10,0,10,0),.3],[P(80,-80,0,-80,0,0,0,0,0),.3],[P(88,-88,0,-88,0,-55,95,-55,95),.3],[P(80,-80,0,-80,0,0,0,0,0),.3],[P(40,75,130,75,130,10,0,10,0),.3],[P(0,0,0,0,0,175,0,175,0,28),.35]]},
+ oneleg:{k:[[ST,.3,.3],[P(0,0,0,85,95,95,0,-30,120),.18,1.1],[ST,.3,.3],[P(0,85,95,0,0,-30,120,95,0),.18,1.1]],lab:['','片足で極めて止める','','反対の足も']},
+ mitt:{k:[[P(0,20,15,-25,10,55,70,25,110),.3,.3],[P(10,60,40,-55,0,-20,120,92,0,0,30),.13,.35],[P(0,20,15,-25,10,55,70,25,110),.4]],prop:'mitt'},
+ plank:{k:[[P(78,-78,0,-78,0,0,90,0,90),1],[P(78,-78,0,-78,0,0,90,0,90,1),1]]},
+ kimechain:{k:[[P(0,50,50,-40,0,95,0,-30,120),.1,.35],[P(0,50,50,-40,0,-30,120,95,0),.1,.35],[P(0,50,50,-40,0,95,0,-30,120),.1,.35],[P(0,50,50,-40,0,-30,120,95,0),.1,.9]],lab:['突き','突き','突き','極めて止める']},
+ footwork:{k:[[P(0,22,25,-25,15,55,70,25,110,0),.16],[P(0,22,25,-25,15,55,70,25,110,5),.16],[P(0,22,25,-25,15,55,70,25,110,0),.16],[P(0,22,25,-25,15,55,70,25,110,5),.16],[P(10,65,45,-55,0,-20,120,92,0,0,36),.13,.4],[P(0,22,25,-25,15,55,70,25,110),.35]]},
+ skater:{k:[[P(25,25,55,-45,70,-40,40,50,40),.3,.25],[P(10,10,20,10,20,40,40,-40,40,22,0),.25],[P(25,-45,70,25,55,50,40,-40,40),.3,.25],[P(10,10,20,10,20,-40,40,40,40,22,0),.25]],lab:['片足で止まる','横へ跳ぶ','反対の足で止まる','横へ跳ぶ']},
+ shuttle:{k:[[P(20,60,80,-40,25,-55,95,60,95,6),.2],[P(20,-40,25,60,80,60,95,-55,95,6),.2],[P(20,60,80,-40,25,-55,95,60,95,6),.2],[P(50,75,125,40,110,40,10,10,20),.3,.2]],arrow:2,lab:['','','','線をタッチして折り返し']}
+};
+const L={torso:50,thigh:34,shin:34,up:25,fore:23,foot:11};
+const rad=d=>d*Math.PI/180;
+function fk(p){const [t,a1,b1,a2,b2,u1,e1,u2,e2,air,dx]=p;const H=[0,0];
+  const dir=(ang)=>[Math.sin(rad(ang)),Math.cos(rad(ang))];
+  const up=[Math.sin(rad(t)),-Math.cos(rad(t))];
+  const N=[H[0]+up[0]*L.torso,H[1]+up[1]*L.torso],Sh=[H[0]+up[0]*(L.torso-4),H[1]+up[1]*(L.torso-4)],Hd=[N[0]+up[0]*13,N[1]+up[1]*13];
+  const leg=(a,b)=>{const d1=dir(a),K=[H[0]+d1[0]*L.thigh,H[1]+d1[1]*L.thigh],sa=a-b,d2=dir(sa),An=[K[0]+d2[0]*L.shin,K[1]+d2[1]*L.shin],T=[An[0]+Math.cos(rad(sa))*L.foot,An[1]-Math.sin(rad(sa))*L.foot];return [K,An,T]};
+  const arm=(u,e)=>{const d1=dir(u),E=[Sh[0]+d1[0]*L.up,Sh[1]+d1[1]*L.up],d2=dir(u+e),W=[E[0]+d2[0]*L.fore,E[1]+d2[1]*L.fore];return [E,W]};
+  const lf=leg(a1,b1),lb=leg(a2,b2),af=arm(u1,e1),ab=arm(u2,e2);
+  const pts=[lf[1],lf[2],lb[1],lb[2],af[1],ab[1],lf[0],lb[0]];let low=-1e9;pts.forEach(q=>{if(q[1]>low)low=q[1]});
+  const oy=176-low-air,ox=78+dx,T=q=>[q[0]+ox,q[1]+oy];
+  return {H:T(H),N:T(N),Sh:T(Sh),Hd:T(Hd),lf:lf.map(T),lb:lb.map(T),af:af.map(T),ab:ab.map(T),up}}
+const ln=(a,b,c,w)=>`<line x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/>`;
+function drawFig(svg,anim,pose,girl,lab){const f=fk(pose),near=girl?'#ffd9df':'#d8ecff',far=girl?'#b07a84':'#6f8aa6',gi=girl?'#ffffff':'#ffffff',belt=girl?'#111':'#111',skin='#f2c9a5';
+  let o='<rect x="0" y="176" width="200" height="14" fill="#2a2a31"/>';
+  if(anim.arrow===1)o+='<path d="M140 184h40m-8-5 8 5-8 5" stroke="#ffb000" stroke-width="3" fill="none"/>';
+  if(anim.arrow===2)o+='<path d="M120 184h60m-8-5 8 5-8 5M128 179l-8 5 8 5" stroke="#ffb000" stroke-width="3" fill="none"/><text x="150" y="172" fill="#ffb000" font-size="11" text-anchor="middle">往復</text>';
+  if(anim.prop==='mitt')o+='<rect x="152" y="70" width="16" height="30" rx="5" fill="#c8102e"/><text x="160" y="64" fill="#ffb3bd" font-size="10" text-anchor="middle">ミット</text>';
+  // 奥の手足
+  o+=ln(f.H,f.lb[0],far,10)+ln(f.lb[0],f.lb[1],far,9)+ln(f.lb[1],f.lb[2],far,7);
+  o+=ln(f.Sh,f.ab[0],far,8)+ln(f.ab[0],f.ab[1],far,7);
+  // 胴（道着）
+  o+=ln(f.H,f.N,gi,16)+`<circle cx="${(f.H[0]*.8+f.N[0]*.2).toFixed(1)}" cy="${(f.H[1]*.8+f.N[1]*.2).toFixed(1)}" r="6" fill="${belt}"/>`;
+  // 頭（右向き：目と鼻）
+  if(girl)o+=`<path d="M${(f.Hd[0]-8).toFixed(1)} ${(f.Hd[1]-4).toFixed(1)} q-14 4 -10 18" stroke="#3a2318" stroke-width="6" fill="none" stroke-linecap="round"/>`;
+  const fx=Math.cos(Math.atan2(f.up[1],f.up[0])+Math.PI/2),fy=Math.sin(Math.atan2(f.up[1],f.up[0])+Math.PI/2);
+  o+=`<circle cx="${f.Hd[0].toFixed(1)}" cy="${f.Hd[1].toFixed(1)}" r="11" fill="${skin}"/><path d="M${(f.Hd[0]-11).toFixed(1)} ${(f.Hd[1]-1).toFixed(1)} a11 11 0 0 1 ${girl?20:21} -6 l-2 5z" fill="#3a2318"/><circle cx="${(f.Hd[0]+fx*6-fy*1).toFixed(1)}" cy="${(f.Hd[1]+fy*6-2).toFixed(1)}" r="1.8" fill="#111"/>`;
+  // 手前の手足
+  o+=ln(f.H,f.lf[0],gi,11)+ln(f.lf[0],f.lf[1],gi,10)+ln(f.lf[1],f.lf[2],skin,7);
+  o+=ln(f.Sh,f.af[0],gi,9)+ln(f.af[0],f.af[1],skin,8);
+  if(anim.prop==='ball'){const m=[(f.af[1][0]+f.ab[1][0])/2,(f.af[1][1]+f.ab[1][1])/2];o+=`<circle cx="${m[0].toFixed(1)}" cy="${m[1].toFixed(1)}" r="10" fill="#8a5a2b" stroke="#3a2318" stroke-width="2"/>`}
+  if(anim.prop==='tube'){const px=f.H[0]-52,py=f.Sh[1]+6;o=o.replace('<rect x="0" y="176"','<rect x="'+(px-4).toFixed(1)+'" y="40" width="8" height="136" fill="#55555f"/><rect x="0" y="176"');o+=ln(f.ab[1],[px,py],'#30a46c',3)+ln(f.af[1],[px,py],'#30a46c',3)}
+  if(anim.prop==='bottle')o+=`<rect x="${(f.af[1][0]-4).toFixed(1)}" y="${(f.af[1][1]-16).toFixed(1)}" width="9" height="18" rx="3" fill="#6fb7ff"/>`;
+  if(lab)o+=`<text x="100" y="18" fill="#ffb000" font-size="15" font-weight="800" text-anchor="middle">${lab}</text>`;
+  svg.innerHTML=o}
+function poseAt(anim,tm){const k=anim.k;let tot=0;k.forEach(x=>tot+=(x[1]||.3)+(x[2]||0));let t=tm%tot;
+  for(let j=0;j<k.length;j++){const hold=k[j][2]||0,mv=k[j][1]||.3;if(t<hold)return [k[j][0],anim.lab?anim.lab[j]:''];t-=hold;if(t<mv){const a=k[j][0],b=k[(j+1)%k.length][0],r=t/mv,e=r<.5?2*r*r:1-((-2*r+2)**2)/2;return [a.map((v,x)=>v+(b[x]-v)*e),anim.lab?anim.lab[(j+1)%k.length]:'']}t-=mv}
+  return [k[0][0],'']}
+const t0=performance.now();let curA='stand',curB='stand';
+function animLoop(now){const tm=(now-t0)/1000;const a=A[curA]||A.stand,b=A[curB]||A.stand;const [pa,la]=poseAt(a,tm),[pb,lb]=poseAt(b,tm);drawFig($('figA'),a,pa,true,la);drawFig($('figB'),b,pb,false,lb);requestAnimationFrame(animLoop)}
+requestAnimationFrame(animLoop);
+
+/* ===== 今日のメニュー（2026-12-19 勝江さんの指示：広い練習場で2時間の追い込み） ===== */
 const S=[];
-const add=(sec,name,t,kata,kumi,say,type)=>S.push({sec,name,t,kata:kata||'',kumi:kumi||'',say:say||name,type:type||'work'});
+const add=(sec,name,t,kata,kumi,say,type,an,bn)=>S.push({sec,name,t,kata:kata||'',kumi:kumi||'',say:say||name,type:type||'work',an:an||'stand',bn:bn||an||'stand'});
 const same=(x)=>[x,x];
-// 1 体を温める 15分
-add('体を温める','軽いジョギング',180,...same('ゆっくり走る。腕も大きくふる'),'まずはジョギング！ゆっくりでいいぞ','rest');
-add('体を温める','動きながらのストレッチ',300,...same('足の振り上げ・股関節回し・肩回し'),'動きながらのストレッチ。足を大きく振り上げろ','rest');
-add('体を温める','立ち方を変えながら移動',300,...same('前屈立ち→四股立ち→猫足立ちで進む'),'立ち方を変えながら移動。低く、正確に','rest');
-add('体を温める','10メートル ダッシュ 7割の力',120,...same('7割の力で3本。戻りは歩く'),'10メートルダッシュ、7割で3本','work');
-// 2 速さと反応 20分
-add('速さと反応','合図スタート 10メートルダッシュ',400,...same('座る・うつ伏せ・後ろ向きから、合図で全力。8本'),'合図スタートのダッシュ！反応で勝て。8本いくぞ','work');
-add('速さと反応','5-10-5 切り返し',400,...same('5メートル・10メートル・5メートルを往復。6本。切り返しで低く'),'5、10、5の切り返し。止まって、低く、切り返せ！6本','work');
-add('速さと反応','それぞれの技',400,'合図で一瞬で立ち方を決めてピタッと止める。10本','構えから合図で飛び込み逆突き→3メートル走り抜け。遠い間合いから。10本','形の子は合図で立ち方を決めて止める。組手の子は遠い間合いから飛び込み逆突き！','work');
-add('休み','水分・休み',300,...same('水を飲む。呼吸を整える'),'休み！水を飲め。5分だ','rest');
-// 3 サーキット 40秒/20秒 8種目×3周
-const C=[['ジャンプスクワット','ジャンプスクワット','スクワットを速く'],['腕立て伏せ','胸を床まで','胸を床まで'],['メディシンボールを胸にランジ','投げない。ひざは前に出しすぎない','投げない。ひざは前に出しすぎない'],['マウンテンクライマー','ひざを胸へ速く','ひざを胸へ速く'],['ゴムチューブで突きと引き手','左右交互。引き手を強く','左右交互。引き手を強く'],['バーピー','胸をつけて、跳ぶ','胸をつけて、跳ぶ'],['それぞれの技','片足立ちで極めて2秒止める（左右）','キックミットへ踏み込み突き'],['プランク','頭からかかとまで一直線','頭からかかとまで一直線']];
-for(let r=1;r<=3;r++){C.forEach(([n,a,b],i)=>{add('サーキット '+r+'周目','('+(i+1)+'/8) '+n,40,a,b,n+'！40秒、止まるな','work');add('サーキット '+r+'周目','次へ移動',20,...same('次の種目へ。息を整える'),i<7?'移動。次は'+C[i+1][0]:(r<3?'1周おわり！':'サーキットおわり！'),'rest')});if(r<3)add('サーキット','周の間の休み',30,...same('水をひと口'),'30秒だけ休み','rest')}
-add('休み','水分・休み',420,...same('水を飲む。汗をふく'),'休み！水を飲め。7分','rest');
-// 4 タバタ 20秒/10秒×8 を4本
-const T=[['バーピー','バーピー','バーピー'],['キレと極め／飛び込み突き','突き→極めで止めるを全力で連続','刻み足フットワークから飛び込み突き'],['マウンテンクライマー','マウンテンクライマー','マウンテンクライマー'],['スケーター','横に大きく跳ぶ','横に大きく跳ぶ']];
-add('タバタ','準備',60,...same('タバタは20秒全力・10秒休みを8回'),'次はタバタ。20秒全力、10秒休み、8回だ','rest');
-T.forEach(([n,a,b],ti)=>{for(let k=1;k<=8;k++){add('タバタ '+(ti+1)+'本目 '+n,'全力 '+k+'/8',20,a,b,k===1?n+'、全力！':(k===8?'ラスト！全部出せ！':'全力！'),'work');add('タバタ '+(ti+1)+'本目 '+n,'休み '+k+'/8',10,...same('止まって息を整える'),'休み','rest')}if(ti<3)add('タバタ','本の間の休み',60,...same('水をひと口。次は'+T[ti+1][0]),'1分休み。次は'+T[ti+1][0],'rest')});
-// 5 シャトルラン
-for(let r=1;r<=3;r++){add('シャトルラン','20メートル シャトルラン '+r+'本目',150,'20メートルを10往復','20メートルを8往復',r===3?'ラスト3本目！前より速く！':'シャトルラン'+r+'本目！','work');if(r<3)add('シャトルラン','休み',150,...same('歩いて呼吸を整える。水をひと口'),'休み。歩いて息を整えろ','rest')}
-add('シャトルラン','仕上げ：20メートル全力ダッシュ',450,'全力6本。戻りは歩く','全力6本。戻りは歩く','仕上げだ！20メートル全力ダッシュ6本！','work');
-add('おわり','水分・呼吸を整える',480,...same('水を飲む。歩いて呼吸を整える。次は形の練習'),'2時間おつかれ！よく追い込んだ！水を飲め。次は形と組手だ','rest');
+add('体を温める','軽いジョギング',180,...same('ゆっくり走る。腕も大きくふる'),'まずはジョギング！ゆっくりでいいぞ','rest','jog');
+add('体を温める','動きながらのストレッチ',300,...same('足を前・後ろに大きく振る（左右）'),'動きながらのストレッチ。足を大きく振り上げろ','rest','swing');
+add('体を温める','立ち方を変えながら移動',300,...same('前屈立ち→四股立ち→猫足立ちの順に、前へ進む'),'立ち方を変えながら移動。絵と同じ順番だ','rest','stance');
+add('体を温める','10メートル ダッシュ 7割の力',120,...same('7割の力で3本。戻りは歩く'),'10メートルダッシュ、7割で3本','work','dash');
+add('速さと反応','合図スタート 10メートルダッシュ',400,...same('しゃがんだ形から、合図で全力ダッシュ。8本'),'合図スタートのダッシュ！反応で勝て。8本いくぞ','work','react');
+add('速さと反応','5-10-5 切り返し',400,...same('走って、線で低くしゃがんでタッチ、折り返す。6本'),'5、10、5の切り返し。低く切り返せ！6本','work','cut');
+add('速さと反応','それぞれの技',400,'合図で一瞬で立ち方を決めてピタッと止める。10本','構えから合図で飛び込み逆突き。遠い間合いから。10本','形の子は合図で立ち方を決めて止める。組手の子は遠い間合いから飛び込み逆突き！','work','kime','tobikomi');
+add('休み','水分・休み',300,...same('水を飲む。呼吸を整える'),'休み！水を飲め。5分だ','rest','water');
+const C=[['ジャンプスクワット','しゃがんで→真上に跳ぶ','しゃがんで→立つを速く','jsquat','squat'],['腕立て伏せ','胸を床の近くまで','胸を床の近くまで','pushup'],['メディシンボールを胸にランジ','ボールは胸の前。投げない','ボールは胸の前。投げない','lunge'],['マウンテンクライマー','ひざを胸へ、左右交互に速く','ひざを胸へ、左右交互に速く','climber'],['ゴムチューブで突きと引き手','左右交互。引き手を強く','左右交互。引き手を強く','tube'],['バーピー','しゃがむ→手をつく→腕立て→立って跳ぶ','しゃがむ→手をつく→腕立て→立って跳ぶ','burpee'],['それぞれの技','片足で立ち、突いて2秒止める（左右）','構えから踏み込んでミットへ突き','oneleg','mitt'],['プランク','ひじをつき、頭からかかとまで一直線','ひじをつき、頭からかかとまで一直線','plank']];
+for(let r=1;r<=3;r++){C.forEach(([n,a,b,x,y],i)=>{add('サーキット '+r+'周目','('+(i+1)+'/8) '+n,40,a,b,n+'！40秒、止まるな','work',x,y);const nx=C[i+1];add('サーキット '+r+'周目','次へ移動',20,...same(nx?'次は「'+nx[0]+'」。絵を見て準備':'息を整える'),nx?'移動。次は'+nx[0]:(r<3?'1周おわり！':'サーキットおわり！'),'rest',nx?nx[3]:'stand',nx?(nx[4]||nx[3]):'stand')});if(r<3)add('サーキット','周の間の休み',30,...same('水をひと口'),'30秒だけ休み','rest','water')}
+add('休み','水分・休み',420,...same('水を飲む。汗をふく'),'休み！水を飲め。7分','rest','water');
+const T=[['バーピー','しゃがむ→腕立て→立って跳ぶ','しゃがむ→腕立て→立って跳ぶ','burpee','burpee'],['キレと極め／飛び込み突き','突き突き突き→極めて止める','小さくはねる→飛び込み突き','kimechain','footwork'],['マウンテンクライマー','ひざを胸へ速く','ひざを胸へ速く','climber','climber'],['スケーター','横に大きく跳んで片足で止まる','横に大きく跳んで片足で止まる','skater','skater']];
+add('タバタ','準備',60,...same('20秒全力・10秒休みを8回。1本目は「'+T[0][0]+'」'),'次はタバタ。20秒全力、10秒休み、8回だ','rest',T[0][3],T[0][4]);
+T.forEach(([n,a,b,x,y],ti)=>{for(let k=1;k<=8;k++){add('タバタ '+(ti+1)+'本目 '+n,'全力 '+k+'/8',20,a,b,k===1?n+'、全力！':(k===8?'ラスト！全部出せ！':'全力！'),'work',x,y);add('タバタ '+(ti+1)+'本目 '+n,'休み '+k+'/8',10,...same('止まって息を整える'),'休み','rest',x,y)}if(ti<3)add('タバタ','本の間の休み',60,...same('水をひと口。次は「'+T[ti+1][0]+'」'),'1分休み。次は'+T[ti+1][0],'rest',T[ti+1][3],T[ti+1][4])});
+for(let r=1;r<=3;r++){add('シャトルラン','20メートル シャトルラン '+r+'本目',150,'20メートルを10往復。線をタッチして折り返す','20メートルを8往復。線をタッチして折り返す',r===3?'ラスト3本目！前より速く！':'シャトルラン'+r+'本目！','work','shuttle');if(r<3)add('シャトルラン','休み',150,...same('歩いて呼吸を整える。水をひと口'),'休み。歩いて息を整えろ','rest','walk')}
+add('シャトルラン','仕上げ：20メートル全力ダッシュ',450,'全力6本。戻りは歩く','全力6本。戻りは歩く','仕上げだ！20メートル全力ダッシュ6本！','work','dash');
+add('おわり','水分・呼吸を整える',480,...same('水を飲む。歩いて呼吸を整える。次は形・組手の練習'),'2時間おつかれ！よく追い込んだ！水を飲め。次は形と組手だ','rest','water');
 
 const TOTAL=S.reduce((a,b)=>a+b.t,0);
 let i=0,left=S[0].t,run=false,endAt=0,sound=true,lock=null,lastSpoken='';
@@ -89,12 +160,11 @@ const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60
 function speak(t){if(!sound||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=1.1;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
 function beep(){if(!sound)return;try{const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12)}catch(e){}}
 function drawList(){$('list').innerHTML=S.map((s,k)=>`<div class="${k===i?'on':k<i?'done':''}" data-k="${k}"><span>${s.sec}｜${s.name}</span><span>${fmt(s.t)}</span></div>`).join('')}
-function show(){const s=S[i];document.body.className=s.type;$('sec').textContent=s.sec;$('now').textContent=s.name;$('phase').textContent=s.type==='work'?'動く！':'休み・準備';$('kata').textContent=s.kata;$('kumi').textContent=s.kumi;$('time').textContent=fmt(left);$('bar').style.width=(100-left/s.t*100)+'%';
+function show(){const s=S[i];document.body.className=s.type;$('sec').textContent=s.sec;$('now').textContent=s.name;$('phase').textContent=s.type==='work'?'動く！':'休み・準備';$('kata').textContent=s.kata;$('kumi').textContent=s.kumi;curA=s.an;curB=s.bn;$('time').textContent=fmt(left);$('bar').style.width=(100-left/s.t*100)+'%';
   const n=S[i+1];$('next').innerHTML=n?'つぎ：<b>'+n.name+'</b>（'+fmt(n.t)+'）':'これで最後';
   const done=S.slice(0,i).reduce((a,b)=>a+b.t,0)+(s.t-left);$('total').textContent='全体 '+fmt(done)+' ／ '+fmt(TOTAL)+'（のこり '+fmt(TOTAL-done)+'）';
   document.querySelectorAll('#list div').forEach((d,k)=>{d.className=k===i?'on':k<i?'done':''})}
-function enter(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i].t;endAt=Date.now()+left*1000;speak(S[i].say);show();
-  const on=document.querySelector('#list .on');}
+function enter(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i].t;endAt=Date.now()+left*1000;speak(S[i].say);show()}
 function tick(){if(!run)return;left=(endAt-Date.now())/1000;const s=S[i];
   const sl=Math.ceil(left);if(sl<=3&&sl>=1&&lastSpoken!==i+':'+sl&&s.t>=10){lastSpoken=i+':'+sl;if(s.t>=20)speak(String(sl));else beep()}
   if(s.t>=120&&Math.abs(left-s.t/2)<.3&&lastSpoken!==i+':half'){lastSpoken=i+':half';speak('半分！')}
@@ -108,6 +178,7 @@ $('back').onclick=()=>{enter(i-1);if(!run){left=S[i].t}};
 $('snd').onclick=()=>{sound=!sound;$('snd').textContent=sound?'🔊 声：オン（押すと消える）':'🔇 声：オフ（押すと出る）';if(!sound)try{speechSynthesis.cancel()}catch(e){}};
 $('list').onclick=e=>{const d=e.target.closest('[data-k]');if(!d)return;enter(+d.dataset.k);if(!run)left=S[i].t;show()};
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&run)getLock()});
+window._dbg={A,poseAt,drawFig};window._jump=k=>{enter(k);left=S[i].t;show()};window._anims=()=>[...new Set(S.flatMap(s=>[s.an,s.bn]))];window._S=S;
 drawList();show();setInterval(tick,200);
 }
 </script>
