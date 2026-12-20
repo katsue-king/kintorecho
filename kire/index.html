@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>キレの練習（形の子）</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#fff}
+header{background:#1d5fd1;padding:12px 14px}h1{margin:0;font-size:24px}header p{margin:4px 0 0;font-size:15px}
+main{padding:12px;max-width:560px;margin:auto}
+#sec{font-size:18px;color:#ffd60a;font-weight:800}#now{font-size:30px;font-weight:900;margin:4px 0}
+#time{font-size:min(28vw,140px);font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:#30a46c}
+body.rest #time{color:#6fb7ff}
+.box{background:#1c1c22;border-radius:16px;padding:12px 14px;margin:10px 0}
+ol{margin:6px 0 0;padding-left:1.6em;font-size:23px;line-height:1.5;font-weight:800}
+.ng{margin-top:6px;font-size:21px;font-weight:800;color:#ff6b6b}
+.papa{font-size:19px;color:#ffd60a;font-weight:800;margin-top:8px}
+.row{display:flex;gap:8px;margin-top:10px}button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;color:#fff;background:#2a2a31;font-size:20px;flex:1}
+#go{background:#c8102e;flex:2}#vtest{background:#30a46c;width:100%;margin-top:10px}
+#next{font-size:17px;color:#bbb;margin-top:10px}
+.pic{display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:900;margin-top:8px}
+.pic span{padding:6px 10px;border-radius:10px}
+</style></head><body class="rest">
+<header style="background:#c8105e"><h1>⚡ キレの練習（形の子）</h1><p>鏡の前で。パパの手伝いは3つ目だけ。全部で約20分。</p></header>
+<main>
+<div id="sec"></div><div id="now"></div><div id="time">0:00</div>
+<div class="box">
+ <div class="pic"><span style="background:#30a46c">足で押す → 腰を切る → 腕が出る → きめる</span></div>
+ <div class="pic"><span style="background:#1d5fd1">構えはふわっと、きめる一瞬だけギュッ</span></div>
+</div>
+<div class="box"><ol id="how"></ol><div class="ng" id="ng"></div><div class="papa" id="papa"></div></div>
+<div class="row"><button id="back">◀ 戻る</button><button id="go">▶ スタート</button><button id="fw">次へ ▶</button></div>
+<button id="vtest">🔈 声を試す（聞こえたらOK）</button>
+<div id="next"></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+/* 2026-12-21 勝江さん：きららはキレを出したい。出だしから当たるまでが遅い。引くクセは無い・腰も切れている。足・腰・腕のタイミングが合っていない（連動していない）。
+   ①スローで順番 → ②だんだん速く → ③パパの手が下がったら考える前に出す → ④抜いて締める → ⑤引き手を速く → ⑥スロー撮影で見る */
+const D=[
+ {sec:'1. スローで順番',n:'足→腰→腕を、ゆっくり順番に',t:180,how:['構えはひざを少しゆるめ、つま先寄りに乗る','後ろ足で床を押す→腰を切る→最後に腕が出る、をゆっくり','最後の一瞬だけ全部同時にきめる'],ng:'腕だけ先に出る',cue:['足から！','腰を切って！','腕は最後！','ゆっくりでいい！']},
+ {sec:'休み',n:'水を飲む',t:30,rest:1,how:['水をひと口','肩をストンと落とす','次のやり方を聞く'],ng:'座りこまない'},
+ {sec:'2. だんだん速く',n:'同じ順番のまま、少しずつ速く',t:180,how:['1本目はゆっくり','5本ごとに速くする','速くしても、足→腰→腕の順番はくずさない'],ng:'速くしたら順番がバラバラになる',cue:['もっと速く！','順番そのまま！','足から！','いいぞ、もう一段！']},
+ {sec:'休み',n:'水を飲む',t:30,rest:1,how:['水をひと口','肩をストンと落とす','次のやり方を聞く'],ng:'座りこまない'},
+ {sec:'3. 合図で出す',n:'パパの手が下がった瞬間に突く',t:180,how:['パパが手のひらを前に出す','手がパッと下がった瞬間に突く','考える前に出す。肩は落としたまま'],ng:'手を見てから考えて出す・肩に力が入る',papa:'パパ：手のひらを前に出して、急に下げる',cue:['今！','考えるな！','肩落として！','速い！']},
+ {sec:'休み',n:'水を飲む',t:30,rest:1,how:['水をひと口','肩をストンと落とす','次のやり方を聞く'],ng:'座りこまない'},
+ {sec:'4. 抜いて締める',n:'ゆるめて、パン！で止める',t:180,how:['突く前にふっと息を吐いて、肩をストンと落とす','「ッ」と短く息を止めて、全身を締めてきめる','2秒止めて、腕がぶれていないか鏡で見る'],ng:'構えからずっと力が入っている',cue:['抜いて！','パン！','止めろ！','ぶれるな！']},
+ {sec:'休み',n:'水を飲む',t:30,rest:1,how:['水をひと口','肩をストンと落とす','次のやり方を聞く'],ng:'座りこまない'},
+ {sec:'5. 引き手を速く',n:'突く手より引く手を速く',t:180,how:['突きと同時に反対の手を腰へ引く','引く手を突く手より速く','突いたらすぐ戻す。出しっぱなしにしない'],ng:'引き手がゆっくり・突きを出しっぱなし',cue:['引き手！','もっと速く引け！','戻せ！','パン！']},
+ {sec:'6. 撮って見る',n:'スマホのスローで撮って一緒に見る',t:180,rest:1,how:['パパがスマホのスロー撮影で横から撮る','3本突く','一緒に見て、足・腰・腕のどこがずれたか1つ言う'],ng:'見ないで終わる',papa:'パパ：横から、全身が入るように撮る'},
+ {sec:'おわり',n:'おつかれ！',t:60,rest:1,how:['水を飲む','今日いちばん良かった1本を言う','次は形の中で使う'],ng:'そのまま寝ない'}
+];
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let i=0,left=D[0].t,run=false,endAt=0,cueAt=0,sound=true;
+function speak(t){if(!sound||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=1.1;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
+const howSay=d=>'やり方。1、'+d.how[0]+'。2、'+d.how[1]+'。3、'+d.how[2]+'。ダメなのは、'+d.ng+'。'+(d.papa?d.papa.replace('パパ：','パパは、')+'。':'');
+function show(){const d=D[i];document.body.className=d.rest?'rest':'work';$('sec').textContent=d.sec;$('now').textContent=d.n;$('time').textContent=fmt(left);
+ $('how').innerHTML=d.how.map(x=>'<li>'+x+'</li>').join('');$('ng').textContent='✖ '+d.ng;$('papa').textContent=d.papa||'';
+ const n=D[i+1];$('next').innerHTML=n?'つぎ：<b>'+n.sec+'</b> '+n.n+'（'+fmt(n.t)+'）':'これで最後'}
+function enter(k){i=Math.max(0,Math.min(D.length-1,k));left=D[i].t;endAt=Date.now()+left*1000;cueAt=Date.now()+8000;const d=D[i],n=D[i+1];
+ speak(d.rest?(d.n+'。'+(n&&!n.rest?'次は'+n.sec+'。'+howSay(n):'')):(d.sec+'。'+d.n+'。始め！'));show()}
+setInterval(()=>{if(!run)return;left=(endAt-Date.now())/1000;const d=D[i];
+ if(!d.rest&&d.cue&&Date.now()>cueAt){speak(d.cue[Math.floor(Math.random()*d.cue.length)]);cueAt=Date.now()+5000+Math.random()*3000}
+ if(left<=0){if(i<D.length-1)enter(i+1);else{run=false;$('go').textContent='▶ スタート';speak('全部おわり！よくやった！')}}show()},250);
+$('go').onclick=()=>{if(!run){run=true;endAt=Date.now()+left*1000;$('go').textContent='❚❚ 一時停止';const d=D[i];if(left===d.t)speak(d.rest?d.n:(d.sec+'。'+howSay(d)+'始め！'))}else{run=false;left=(endAt-Date.now())/1000;$('go').textContent='▶ 再開'}};
+$('fw').onclick=()=>{enter(i+1);if(!run)left=D[i].t;show()};$('back').onclick=()=>{enter(i-1);if(!run)left=D[i].t;show()};
+$('vtest').onclick=()=>{speak('声のテストです。抜いて、パン！')};
+show();
+}
+</script></body></html>
