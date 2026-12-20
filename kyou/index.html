@@ -136,6 +136,33 @@ const t0=performance.now();let curA='stand',curB='stand';
 function animLoop(now){const tm=(now-t0)/1000;const a=A[curA]||A.stand,b=A[curB]||A.stand;const [pa,la]=poseAt(a,tm),[pb,lb]=poseAt(b,tm);drawFig($('figA'),a,pa,true,la);drawFig($('figB'),b,pb,false,lb);requestAnimationFrame(animLoop)}
 requestAnimationFrame(animLoop);
 
+/* やり方の手順（2026-12-21 勝江さん「アニメを見てもわからない、ちゃんとわかるように説明して」）：どの種目も ①②③ の3つと、よくある間違い1つ */
+const HOW={
+ jog:['ゆっくり走る','腕を大きく前後にふる','しゃべれるくらいの速さ','速く走りすぎない'],
+ swing:['壁か椅子に手をつく','片足を前へ大きく振り上げ、後ろへ振る','10回で反対の足','上半身がぐらぐらしない'],
+ stance:['前屈立ちで一歩進む','四股立ちで一歩進む','猫足立ちで一歩進む。これをくり返す','立ち方があいまいなまま進まない'],
+ dash:['スタートの線に立つ','7割の力で前へ走る','戻りは歩いて息を整える','最初から全力を出さない'],
+ react:['線の後ろで低くしゃがむ','スマホの「はい！」を待つ','聞こえた瞬間に前へ飛び出す','「はい」の前に動かない'],
+ cut:['5メートル走る','線で低くしゃがんで手でタッチ','反対へ10メートル、また切り返して5メートル','立ったまま回らない。腰を落とす'],
+ kime:['自然体で立つ','「はい！」で立ち方と突きを一瞬で決める','2秒ピタッと止める','止めた後にぐらぐら動かない'],
+ tobikomi:['ミットから遠い間合いで構える','後ろ足で床を後ろへ蹴り、頭の高さのまま前へすべる','ミットに逆突き、すぐ戻る','上に跳ばない。頭が上がったらアウト'],
+ squat:['足を肩幅に開く','お尻を後ろに引いて、ももが床と平らまでしゃがむ','立つ','ひざがつま先より内に入らない'],
+ jsquat:['足を肩幅でしゃがむ','腕をふって真上に跳ぶ','ひざをやわらかく着地してすぐ次','着地でひざを伸ばしきらない'],
+ pushup:['手は肩の真下、体は一直線','胸を床の近くまで下ろす','押して戻る','お尻を上げない・下げない'],
+ lunge:['ボールを胸の前で持つ','片足を大きく前へ出して、後ろのひざを床の近くまで','戻って反対の足。ボールは投げない','前のひざが内に入らない'],
+ climber:['腕立ての形になる','片ひざを胸へ引きつける','左右交互に速く','お尻を高く上げない'],
+ tube:['パパがチューブの端を持つ','構えから突く、反対の手は腰へ強く引く','左右交互に','引き手をサボらない'],
+ burpee:['しゃがんで手を床につく','足を後ろへ伸ばして腕立て1回','足を戻して真上に跳ぶ','腰が反らない'],
+ oneleg:['片足で立つ','突いて2秒ピタッと止める','反対の足も','止める時に体がゆれない'],
+ mitt:['パパがミットを持つ','構えから一歩踏み込んで突く','すぐ構えに戻る','突いたまま止まらない'],
+ plank:['ひじを床につく','頭からかかとまで一直線','お腹に力を入れて止まる','お尻が上がる・下がる'],
+ kimechain:['前屈立ちで構える','突き・突き・突きを速く','最後の突きで2秒極めて止める','最後に力が抜けない'],
+ footwork:['構えて小さくはねる','後ろ足で後ろへ蹴り、低く前へ飛び込んで突く','すぐ戻って、またはねる','上に跳ばない。頭の高さそのまま'],
+ skater:['片足で立つ','横へ大きく跳んで反対の足で着地','2秒止まってから戻る','着地でぐらぐらしない'],
+ shuttle:['スタート線に立つ','20メートル先の線を手でタッチ','折り返して戻る。決まった回数','線の手前で折り返さない'],
+ water:['水をひと口飲む','ゆっくり息を吐く','次の種目の手順を見ておく','座りこまない']};
+const howHTML=an=>{const h=HOW[an];if(!h)return '';return '<ol style="margin:8px 0 0;padding-left:1.6em;font-size:22px;line-height:1.5;font-weight:800">'+h.slice(0,3).map(x=>'<li>'+x+'</li>').join('')+'</ol><div style="margin-top:6px;font-size:20px;font-weight:800;color:#ff6b6b">✖ '+h[3]+'</div>'};
+const howSay=an=>{const h=HOW[an];return h?'やり方。1、'+h[0]+'。2、'+h[1]+'。3、'+h[2]+'。気をつけるのは、'+h[3]+'。':''};
 /* ===== 今日のメニュー（2026-12-19 勝江さんの指示：広い練習場で2時間の追い込み） ===== */
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 const S=[];
@@ -190,7 +217,7 @@ const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60
 function speak(t){if(!sound||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=1.1;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
 function beep(){if(!sound)return;try{const c=beep.c||(beep.c=new (window.AudioContext||window.webkitAudioContext)());const o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.value=.15;o.connect(g);g.connect(c.destination);o.start();o.stop(c.currentTime+.12)}catch(e){}}
 function drawList(){$('list').innerHTML=S.map((s,k)=>`<div class="${k===i?'on':k<i?'done':''}" data-k="${k}"><span>${s.sec}｜${nameOf(s)}${noticeOf(s)?' '+noticeOf(s):''}</span><span>${fmt(s.t)}</span></div>`).join('')}
-function show(){const s=S[i];document.body.className=s.type;$('sec').textContent=s.sec;$('now').textContent=nameOf(s);const nt=noticeOf(s);$('phase').textContent=(s.type==='work'?'動く！':'休み・準備')+(nt?'　'+nt:'');$('phase').textContent=s.type==='work'?'動く！':'休み・準備';$('kata').textContent=s.kata;$('kumi').textContent=s.kumi;curA=s.an;curB=s.bn;$('time').textContent=fmt(left);$('bar').style.width=(100-left/s.t*100)+'%';
+function show(){const s=S[i];document.body.className=s.type;$('sec').textContent=s.sec;$('now').textContent=nameOf(s);const nt=noticeOf(s);$('phase').textContent=(s.type==='work'?'動く！':'休み・準備')+(nt?'　'+nt:'');$('phase').textContent=s.type==='work'?'動く！':'休み・準備';$('kata').innerHTML='';$('kata').textContent=s.kata;$('kata').insertAdjacentHTML('beforeend',howHTML(s.an));$('kumi').textContent=s.kumi;$('kumi').insertAdjacentHTML('beforeend',howHTML(s.bn));curA=s.an;curB=s.bn;$('time').textContent=fmt(left);$('bar').style.width=(100-left/s.t*100)+'%';
   const n=S[i+1];$('next').innerHTML=n?'つぎ：<b>'+nameOf(n)+'</b>（'+fmt(n.t)+'）'+(noticeOf(n)?'<div style="color:#ffd60a;font-weight:800;font-size:19px;margin-top:4px">'+noticeOf(n)+'</div>':''):'これで最後';
   const done=S.slice(0,i).reduce((a,b)=>a+b.t,0)+(s.t-left);$('total').textContent='全体 '+fmt(done)+' ／ '+fmt(TOTAL)+'（のこり '+fmt(TOTAL-done)+'）';
   document.querySelectorAll('#list div').forEach((d,k)=>{d.className=k===i?'on':k<i?'done':''})}
@@ -211,7 +238,8 @@ function drawStars(){const n=STG.filter(b0=>S.slice(0,i).some(x=>base(x)===b0)&&
 let combo=0,funAt=0,lastFunI=-1;
 function clearMsg(k){const p=S[k-1];if(!p||p.type!=='work'||S[k].type==='work')return '';combo++;let m=pick(CLEAR);if(Math.random()<.3)m+=pick(WHO==='a'?['弟より先に終わったかな？','今のは余裕だったな？顔に書いてあるぞ']:WHO==='b'?['お姉ちゃんに勝ったかな？','今の、腰が高かったのは内緒にしといてやる']:['今のはまぐれじゃないよな？']);if(combo%5===0)m+='レベル'+(combo/5+1)+'にアップ！';return m}
 function bossMsg(s){const m=s.type==='work'&&/^タバタ/.test(s.sec)&&/全力 (\d)\/8/.exec(s.name);if(!m)return '';const k=+m[1];return k===1?'ボス戦！ボスの体力は8！':(k===8?'ボスの体力あと1！とどめだ！':'ボスの体力あと'+(9-k)+'！'+pick(BOSS))}
-function enter(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i].t;endAt=Date.now()+left*1000;funAt=Date.now()+20000;speak(clearMsg(i)+bossMsg(S[i])+stageMsg(i)+(S[i].pos0&&i===0?'スマホを'+S[i].pos0+'の、画面が見える所に置け。':'')+sayOf(S[i]));cheerAt=Date.now()+9000+Math.random()*5000;drawStars();show()}
+const nextHow=k=>{const c=S[k],n=S[k+1];if(!n||n.type!=='work'||c.type==='work'||c.t<20)return '';const an=WHO==='a'?n.an:WHO==='b'?n.bn:n.an;if(an===(WHO==='b'?c.bn:c.an))return '';return '次は'+nameOf(n)+'。'+howSay(an)};
+function enter(k){i=Math.max(0,Math.min(S.length-1,k));left=S[i].t;endAt=Date.now()+left*1000;funAt=Date.now()+20000;speak(clearMsg(i)+bossMsg(S[i])+stageMsg(i)+(S[i].pos0&&i===0?'スマホを'+S[i].pos0+'の、画面が見える所に置け。':'')+sayOf(S[i])+nextHow(i));cheerAt=Date.now()+9000+Math.random()*5000;drawStars();show()}
 function tick(){if(!run)return;left=(endAt-Date.now())/1000;const s=S[i];
   const sl=Math.ceil(left);if(sl<=3&&sl>=1&&lastSpoken!==i+':'+sl&&s.t>=10){lastSpoken=i+':'+sl;if(s.t>=20)speak(String(sl));else beep()}
   if(s.t>=120&&Math.abs(left-s.t/2)<.3&&lastSpoken!==i+':half'){lastSpoken=i+':half';speak('半分！')}
