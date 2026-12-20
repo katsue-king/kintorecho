@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>間合いの練習（組手）</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#111;color:#fff}
+header{background:#1d5fd1;padding:12px 14px}h1{margin:0;font-size:24px}header p{margin:4px 0 0;font-size:15px}
+main{padding:12px;max-width:560px;margin:auto}
+#sec{font-size:18px;color:#ffd60a;font-weight:800}#now{font-size:30px;font-weight:900;margin:4px 0}
+#time{font-size:min(28vw,140px);font-weight:900;text-align:center;font-variant-numeric:tabular-nums;color:#30a46c}
+body.rest #time{color:#6fb7ff}
+.box{background:#1c1c22;border-radius:16px;padding:12px 14px;margin:10px 0}
+ol{margin:6px 0 0;padding-left:1.6em;font-size:23px;line-height:1.5;font-weight:800}
+.ng{margin-top:6px;font-size:21px;font-weight:800;color:#ff6b6b}
+.papa{font-size:19px;color:#ffd60a;font-weight:800;margin-top:8px}
+.row{display:flex;gap:8px;margin-top:10px}button{font:inherit;font-weight:800;border:0;border-radius:16px;min-height:64px;color:#fff;background:#2a2a31;font-size:20px;flex:1}
+#go{background:#c8102e;flex:2}#vtest{background:#30a46c;width:100%;margin-top:10px}
+#next{font-size:17px;color:#bbb;margin-top:10px}
+.pic{display:flex;justify-content:space-between;align-items:center;font-size:20px;font-weight:900;margin-top:8px}
+.pic span{padding:6px 10px;border-radius:10px}
+</style></head><body class="rest">
+<header><h1>🥋 間合いの練習（組手の子）</h1><p>パパと2人で。せまい部屋でもできる。全部で約22分。</p></header>
+<main>
+<div id="sec"></div><div id="now"></div><div id="time">0:00</div>
+<div class="box">
+ <div class="pic"><span style="background:#c8102e">①の距離＝前の手がふれる。一歩で当たる</span></div>
+ <div class="pic"><span style="background:#1d5fd1">②の距離＝①より技ひとつ分遠い</span></div>
+</div>
+<div class="box"><ol id="how"></ol><div class="ng" id="ng"></div><div class="papa" id="papa"></div></div>
+<div class="row"><button id="back">◀ 戻る</button><button id="go">▶ スタート</button><button id="fw">次へ ▶</button></div>
+<button id="vtest">🔈 声を試す（聞こえたらOK）</button>
+<div id="next"></div>
+</main>
+<script>
+{
+const $=id=>document.getElementById(id);
+/* 2026-12-21 勝江さん：ひなりは距離が分からず①の距離で待ってしまう・待つからカウンターが遅れる・まっすぐ下がるのが下手・技が短く上に跳ぶ。
+   ①「今1・今2」を声に出す → ②①に入ったら相手が何もしなくても必ず出す → ③まっすぐ下がり禁止、斜めにずれて逆突き */
+const D=[
+ {sec:'1. 距離が分かる',n:'「今1」「今2」を声に出す',t:180,how:['②の距離で構える','パパが前と後ろに出たり下がったりする','①に入ったら「1！」、②にもどったら「2！」と大きな声で言う'],ng:'言うのがおそい・だまる',papa:'パパ：ゆっくり→だんだん速く出入りする',cue:['今どっち？','言え！','1か2か！','声出せ！']},
+ {sec:'休み',n:'水を飲む',t:40,rest:1,how:['水をひと口','息を整える','次のやり方を聞く'],ng:'座りこまない'},
+ {sec:'2. 1に入ったら必ず出す',n:'①に入ったら、相手が何もしなくても突く',t:180,how:['②の距離で構える','パパが①に入った瞬間に、自分から逆突き','突いたらすぐ②にもどる'],ng:'待つ。パパが打つまで出さない',papa:'パパ：①に入るだけ。打たない',cue:['入った！出せ！','待つな！','先に出ろ！','今！']},
+ {sec:'休み',n:'水を飲む',t:40,rest:1,how:['水をひと口','息を整える','次のやり方を聞く'],ng:'座りこまない'},
+ {sec:'3. 下がり禁止',n:'まっすぐ下がらず、ななめにずれて逆突き',t:180,how:['パパが前に出てくる','まっすぐ下がらず、ななめ前か横に一歩ずれる','ずれたらすぐ逆突き'],ng:'まっすぐ後ろに下がる。下がったらアウト',papa:'パパ：前に出てプレッシャーをかける',cue:['下がるな！','ななめ！','ずれて突け！','横だ！']},
+ {sec:'休み',n:'水を飲む',t:40,rest:1,how:['水をひと口','息を整える','次のやり方を聞く'],ng:'座りこまない'},
+ {sec:'4. 低く前へ届かせる',n:'②の距離から低く飛び込んで逆突き',t:180,how:['②の距離で構える','後ろ足で床を後ろへ蹴り、頭の高さのまま前へすべる','突いてすぐもどる'],ng:'上に跳ぶ。頭が上がったらアウト',papa:'パパ：頭の上に手をかざす。当たったらアウト',cue:['低く！','前へすべれ！','頭そのまま！','届け！']},
+ {sec:'休み',n:'水を飲む',t:40,rest:1,how:['水をひと口','息を整える','次のやり方を聞く'],ng:'座りこまない'},
+ {sec:'5. まとめのスパー',n:'1と2を見て、入ったら出す・下がらない',t:300,how:['パパと軽くスパー','①に入ったら自分から出す','下がるならななめ。低く前へ'],ng:'①で待つ・まっすぐ下がる・上に跳ぶ',papa:'パパ：前後に出入りして揺さぶる',cue:['今どっち？','入った！出せ！','下がるな！','低く！','待つな！']},
+ {sec:'おわり',n:'おつかれ！',t:60,rest:1,how:['水を飲む','パパに「今日できたこと」を1つ言う','次は試合タイマーで試す'],ng:'そのまま寝ない'}
+];
+const fmt=s=>{s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+let i=0,left=D[0].t,run=false,endAt=0,cueAt=0,sound=true;
+function speak(t){if(!sound||!('speechSynthesis' in window))return;try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ja-JP';u.rate=1.1;u.pitch=1.1;speechSynthesis.speak(u)}catch(e){}}
+const howSay=d=>'やり方。1、'+d.how[0]+'。2、'+d.how[1]+'。3、'+d.how[2]+'。ダメなのは、'+d.ng+'。'+(d.papa?d.papa.replace('パパ：','パパは、')+'。':'');
+function show(){const d=D[i];document.body.className=d.rest?'rest':'work';$('sec').textContent=d.sec;$('now').textContent=d.n;$('time').textContent=fmt(left);
+ $('how').innerHTML=d.how.map(x=>'<li>'+x+'</li>').join('');$('ng').textContent='✖ '+d.ng;$('papa').textContent=d.papa||'';
+ const n=D[i+1];$('next').innerHTML=n?'つぎ：<b>'+n.sec+'</b> '+n.n+'（'+fmt(n.t)+'）':'これで最後'}
+function enter(k){i=Math.max(0,Math.min(D.length-1,k));left=D[i].t;endAt=Date.now()+left*1000;cueAt=Date.now()+8000;const d=D[i],n=D[i+1];
+ speak(d.rest?(d.n+'。'+(n&&!n.rest?'次は'+n.sec+'。'+howSay(n):'')):(d.sec+'。'+d.n+'。始め！'));show()}
+setInterval(()=>{if(!run)return;left=(endAt-Date.now())/1000;const d=D[i];
+ if(!d.rest&&d.cue&&Date.now()>cueAt){speak(d.cue[Math.floor(Math.random()*d.cue.length)]);cueAt=Date.now()+5000+Math.random()*3000}
+ if(left<=0){if(i<D.length-1)enter(i+1);else{run=false;$('go').textContent='▶ スタート';speak('全部おわり！よくやった！')}}show()},250);
+$('go').onclick=()=>{if(!run){run=true;endAt=Date.now()+left*1000;$('go').textContent='❚❚ 一時停止';const d=D[i];if(left===d.t)speak(d.rest?d.n:(d.sec+'。'+howSay(d)+'始め！'))}else{run=false;left=(endAt-Date.now())/1000;$('go').textContent='▶ 再開'}};
+$('fw').onclick=()=>{enter(i+1);if(!run)left=D[i].t;show()};$('back').onclick=()=>{enter(i-1);if(!run)left=D[i].t;show()};
+$('vtest').onclick=()=>{speak('声のテストです。1か2か、声に出せ！')};
+show();
+}
+</script></body></html>
